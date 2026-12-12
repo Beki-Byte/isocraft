@@ -6,7 +6,8 @@ import UI from './joystick.html?raw'
 import { state } from '../../state'
 
 // touch input only while playing in normal mode (not in menus, not in VR)
-const touchActive = () => state.playing && state.mode === 'normal'
+const touchActive = () =>
+  state.playing && state.mode === 'normal' && !state.inventoryOpen
 
 const keyEvent = (key: string) => ({ key } as KeyboardEvent)
 const clickEvent = (button: number) =>
@@ -32,6 +33,8 @@ export default class Joystick {
 
   /** set from main.ts: switch the held block */
   onSelectBlock: (delta: number) => void = () => {}
+  /** set from main.ts: open the inventory */
+  onInventory: () => void = () => {}
 
   // joystick state
   stickId: number | null = null
@@ -215,6 +218,9 @@ export default class Joystick {
 
     // switch block
     this.button('touch-next', () => this.onSelectBlock(1))
+
+    // inventory
+    this.button('touch-inv', () => this.onInventory())
 
     // fly toggle
     const fly = this.button('touch-fly', () => {

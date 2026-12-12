@@ -32,6 +32,8 @@ export interface GamepadCallbacks {
   look: (yaw: number, pitch: number) => void
   /** true: turn in 30° steps instead of smoothly */
   snapTurn: () => boolean
+  /** inventory button (in VR it opens the menu instead) */
+  inventory: () => void
 }
 
 /**
@@ -104,6 +106,13 @@ export default class GamepadInput {
     const { values, down } = this.readDown()
     const rising = (a: Action) => down[a] && !this.pressed(a)
 
+    // inventory open: only its own button or the menu button close it
+    if (state.inventoryOpen) {
+      if (rising('inventory') || rising('menu')) this.callbacks.inventory()
+      this.held = { ...down }
+      return
+    }
+
     // in the menu: only the menu button (resume) is used
     if (!state.playing) {
       if (rising('menu')) this.callbacks.resume()
@@ -114,6 +123,12 @@ export default class GamepadInput {
     if (rising('menu')) {
       this.releaseAll()
       this.callbacks.pause()
+      return
+    }
+
+    if (rising('inventory')) {
+      this.releaseAll()
+      this.callbacks.inventory()
       return
     }
 

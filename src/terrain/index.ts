@@ -19,7 +19,32 @@ export enum BlockType {
   diamond = 8,
   quartz = 9,
   glass = 10,
-  bedrock = 11
+  bedrock = 11,
+  // placeable building blocks (appended: keeps saved games compatible)
+  bricks = 12,
+  cobblestone = 13,
+  stoneBricks = 14,
+  mossyCobblestone = 15,
+  birchPlanks = 16,
+  sprucePlanks = 17,
+  bookshelf = 18,
+  sandstone = 19,
+  snow = 20,
+  ice = 21,
+  obsidian = 22,
+  gold = 23,
+  iron = 24,
+  emerald = 25,
+  lapis = 26,
+  redstone = 27,
+  glowstone = 28,
+  tnt = 29,
+  pumpkin = 30,
+  melon = 31,
+  hay = 32,
+  terracotta = 33,
+  clay = 34,
+  gravel = 35
 }
 export default class Terrain {
   constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
@@ -49,8 +74,12 @@ export default class Terrain {
         )
       }
 
-      for (const block of this.blocks) {
-        block.instanceMatrix.needsUpdate = true
+      for (let i = 0; i < this.blocks.length; i++) {
+        this.blocks[i].count = Math.min(
+          this.blocksCount[i],
+          this.blocks[i].instanceMatrix.count
+        )
+        this.blocks[i].instanceMatrix.needsUpdate = true
       }
     }
   }
@@ -80,13 +109,41 @@ export default class Terrain {
     MaterialType.diamond,
     MaterialType.quartz,
     MaterialType.glass,
-    MaterialType.bedrock
+    MaterialType.bedrock,
+    MaterialType.bricks,
+    MaterialType.cobblestone,
+    MaterialType.stoneBricks,
+    MaterialType.mossyCobblestone,
+    MaterialType.birchPlanks,
+    MaterialType.sprucePlanks,
+    MaterialType.bookshelf,
+    MaterialType.sandstone,
+    MaterialType.snow,
+    MaterialType.ice,
+    MaterialType.obsidian,
+    MaterialType.gold,
+    MaterialType.iron,
+    MaterialType.emerald,
+    MaterialType.lapis,
+    MaterialType.redstone,
+    MaterialType.glowstone,
+    MaterialType.tnt,
+    MaterialType.pumpkin,
+    MaterialType.melon,
+    MaterialType.hay,
+    MaterialType.terracotta,
+    MaterialType.clay,
+    MaterialType.gravel
   ]
 
   // other properties
   blocks: THREE.InstancedMesh[] = []
   blocksCount: number[] = []
-  blocksFactor = [1, 0.2, 0.1, 0.7, 0.1, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+  // share of maxCount reserved per block type (new building blocks: ~700+ each)
+  blocksFactor = [
+    1, 0.2, 0.1, 0.7, 0.1, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+    ...new Array(24).fill(0.05)
+  ]
 
   customBlocks: Block[] = []
   highlight: Highlight
@@ -113,7 +170,15 @@ export default class Terrain {
 
   setCount = (type: BlockType) => {
     this.blocksCount[type] = this.blocksCount[type] + 1
+    this.blocks[type].count = Math.min(
+      this.blocksCount[type],
+      this.blocks[type].instanceMatrix.count
+    )
   }
+
+  /** true when this block type has no free instance slot left */
+  isFull = (type: BlockType) =>
+    this.getCount(type) >= this.blocks[type].instanceMatrix.count
 
   initBlocks = () => {
     // reset
@@ -255,6 +320,7 @@ export default class Terrain {
     }
 
     position.y === 0 && (type = BlockType.bedrock)
+    if (this.isFull(type)) return
 
     // check custom blocks
     for (const block of this.customBlocks) {

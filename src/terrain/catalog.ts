@@ -1,0 +1,135 @@
+import { BlockType } from '.'
+
+import tex_bedrock from '../static/textures/block/bedrock.png'
+import tex_birch_planks from '../static/textures/block/birch_planks.png'
+import tex_bookshelf from '../static/textures/block/bookshelf.png'
+import tex_bricks from '../static/textures/block/bricks.png'
+import tex_clay from '../static/textures/block/clay.png'
+import tex_coal_ore from '../static/textures/block/coal_ore.png'
+import tex_cobblestone from '../static/textures/block/cobblestone.png'
+import tex_diamond_block from '../static/textures/block/diamond_block.png'
+import tex_dirt from '../static/textures/block/dirt.png'
+import tex_emerald_block from '../static/textures/block/emerald_block.png'
+import tex_glass from '../static/textures/block/glass.png'
+import tex_glowstone from '../static/textures/block/glowstone.png'
+import tex_gold_block from '../static/textures/block/gold_block.png'
+import tex_grass_block_side from '../static/textures/block/grass_block_side.png'
+import tex_gravel from '../static/textures/block/gravel.png'
+import tex_hay_block_side from '../static/textures/block/hay_block_side.png'
+import tex_ice from '../static/textures/block/ice.png'
+import tex_iron_block from '../static/textures/block/iron_block.png'
+import tex_lapis_block from '../static/textures/block/lapis_block.png'
+import tex_melon_side from '../static/textures/block/melon_side.png'
+import tex_mossy_cobblestone from '../static/textures/block/mossy_cobblestone.png'
+import tex_oak_leaves from '../static/textures/block/oak_leaves.png'
+import tex_oak_log from '../static/textures/block/oak_log.png'
+import tex_oak_planks from '../static/textures/block/oak_planks.png'
+import tex_obsidian from '../static/textures/block/obsidian.png'
+import tex_pumpkin_side from '../static/textures/block/pumpkin_side.png'
+import tex_quartz_block_side from '../static/textures/block/quartz_block_side.png'
+import tex_redstone_block from '../static/textures/block/redstone_block.png'
+import tex_sand from '../static/textures/block/sand.png'
+import tex_sandstone from '../static/textures/block/sandstone.png'
+import tex_snow from '../static/textures/block/snow.png'
+import tex_spruce_planks from '../static/textures/block/spruce_planks.png'
+import tex_stone from '../static/textures/block/stone.png'
+import tex_stone_bricks from '../static/textures/block/stone_bricks.png'
+import tex_terracotta from '../static/textures/block/terracotta.png'
+import tex_tnt_side from '../static/textures/block/tnt_side.png'
+
+// the leaf texture is grey and coloured green in the game
+const LEAF_TINT = 'sepia(1) hue-rotate(55deg) saturate(5) brightness(0.8)'
+
+export type Category = 'natur' | 'bauen' | 'edel'
+
+export interface BlockInfo {
+  type: BlockType
+  name: string
+  icon: string
+  category: Category
+  /** CSS filter for grey textures that are tinted in the game */
+  tint?: string
+}
+
+/** every block the player can place, in inventory order */
+export const BLOCKS: BlockInfo[] = [
+  // Natur
+  { type: BlockType.grass, name: 'Gras', icon: tex_grass_block_side, category: 'natur' },
+  { type: BlockType.dirt, name: 'Erde', icon: tex_dirt, category: 'natur' },
+  { type: BlockType.sand, name: 'Sand', icon: tex_sand, category: 'natur' },
+  { type: BlockType.gravel, name: 'Kies', icon: tex_gravel, category: 'natur' },
+  { type: BlockType.clay, name: 'Ton', icon: tex_clay, category: 'natur' },
+  { type: BlockType.stone, name: 'Stein', icon: tex_stone, category: 'natur' },
+  { type: BlockType.coal, name: 'Kohleerz', icon: tex_coal_ore, category: 'natur' },
+  { type: BlockType.tree, name: 'Baumstamm', icon: tex_oak_log, category: 'natur' },
+  { type: BlockType.leaf, name: 'Blätter', icon: tex_oak_leaves, category: 'natur', tint: LEAF_TINT },
+  { type: BlockType.snow, name: 'Schnee', icon: tex_snow, category: 'natur' },
+  { type: BlockType.ice, name: 'Eis', icon: tex_ice, category: 'natur' },
+  { type: BlockType.pumpkin, name: 'Kürbis', icon: tex_pumpkin_side, category: 'natur' },
+  { type: BlockType.melon, name: 'Melone', icon: tex_melon_side, category: 'natur' },
+  { type: BlockType.hay, name: 'Heuballen', icon: tex_hay_block_side, category: 'natur' },
+  { type: BlockType.bedrock, name: 'Grundgestein', icon: tex_bedrock, category: 'natur' },
+  // Bauen
+  { type: BlockType.wood, name: 'Eichenholz', icon: tex_oak_planks, category: 'bauen' },
+  { type: BlockType.birchPlanks, name: 'Birkenholz', icon: tex_birch_planks, category: 'bauen' },
+  { type: BlockType.sprucePlanks, name: 'Fichtenholz', icon: tex_spruce_planks, category: 'bauen' },
+  { type: BlockType.cobblestone, name: 'Bruchstein', icon: tex_cobblestone, category: 'bauen' },
+  { type: BlockType.mossyCobblestone, name: 'Moos-Bruchstein', icon: tex_mossy_cobblestone, category: 'bauen' },
+  { type: BlockType.stoneBricks, name: 'Steinziegel', icon: tex_stone_bricks, category: 'bauen' },
+  { type: BlockType.bricks, name: 'Ziegel', icon: tex_bricks, category: 'bauen' },
+  { type: BlockType.sandstone, name: 'Sandstein', icon: tex_sandstone, category: 'bauen' },
+  { type: BlockType.terracotta, name: 'Terrakotta', icon: tex_terracotta, category: 'bauen' },
+  { type: BlockType.quartz, name: 'Quarz', icon: tex_quartz_block_side, category: 'bauen' },
+  { type: BlockType.glass, name: 'Glas', icon: tex_glass, category: 'bauen' },
+  { type: BlockType.bookshelf, name: 'Bücherregal', icon: tex_bookshelf, category: 'bauen' },
+  { type: BlockType.glowstone, name: 'Leuchtstein', icon: tex_glowstone, category: 'bauen' },
+  { type: BlockType.tnt, name: 'TNT (Deko)', icon: tex_tnt_side, category: 'bauen' },
+  { type: BlockType.obsidian, name: 'Obsidian', icon: tex_obsidian, category: 'bauen' },
+  // Edel
+  { type: BlockType.diamond, name: 'Diamant', icon: tex_diamond_block, category: 'edel' },
+  { type: BlockType.gold, name: 'Gold', icon: tex_gold_block, category: 'edel' },
+  { type: BlockType.iron, name: 'Eisen', icon: tex_iron_block, category: 'edel' },
+  { type: BlockType.emerald, name: 'Smaragd', icon: tex_emerald_block, category: 'edel' },
+  { type: BlockType.lapis, name: 'Lapis', icon: tex_lapis_block, category: 'edel' },
+  { type: BlockType.redstone, name: 'Redstone', icon: tex_redstone_block, category: 'edel' }
+]
+
+export const CATEGORIES: { id: Category; label: string }[] = [
+  { id: 'natur', label: '🌳 Natur' },
+  { id: 'bauen', label: '🧱 Bauen' },
+  { id: 'edel', label: '💎 Edel' }
+]
+
+export const blockInfo = (type: BlockType) => BLOCKS.find(b => b.type === type)
+
+export const DEFAULT_HOTBAR: BlockType[] = [
+  BlockType.grass,
+  BlockType.stone,
+  BlockType.tree,
+  BlockType.wood,
+  BlockType.bricks,
+  BlockType.glass,
+  BlockType.diamond,
+  BlockType.gold,
+  BlockType.glowstone
+]
+
+const KEY = 'hotbar'
+
+export const loadHotbar = (): BlockType[] => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null')
+    if (
+      Array.isArray(saved) &&
+      saved.length === DEFAULT_HOTBAR.length &&
+      saved.every(t => blockInfo(t))
+    ) {
+      return saved
+    }
+  } catch {}
+  return [...DEFAULT_HOTBAR]
+}
+
+export const saveHotbar = (hotbar: BlockType[]) => {
+  localStorage.setItem(KEY, JSON.stringify(hotbar))
+}

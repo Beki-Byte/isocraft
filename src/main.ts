@@ -11,7 +11,10 @@ import GamepadInput from './gamepad'
 import GamepadTest from './gamepad/test'
 import { enterImmersive } from './device'
 import { settings, saveSettings } from './settings'
-import { state, setMode } from './state'
+import { state, setMode, setInventoryOpen } from './state'
+import Hotbar from './ui/hotbar'
+import Inventory from './ui/inventory'
+import { blockInfo, saveHotbar } from './terrain/catalog'
 import { isMobile } from './utils'
 
 import './style.css'
@@ -39,41 +42,74 @@ document.body.classList.toggle('mobile', isMobile)
 const stereo = new StereoView()
 const gyro = new Gyro()
 
-// ---------- block selection ----------
-const BLOCK_NAMES: Partial<Record<BlockType, string>> = {
-  [BlockType.grass]: 'Gras',
-  [BlockType.stone]: 'Stein',
-  [BlockType.tree]: 'Baumstamm',
-  [BlockType.wood]: 'Holz',
-  [BlockType.diamond]: 'Diamant',
-  [BlockType.quartz]: 'Quarz',
-  [BlockType.glass]: 'Glas'
-}
-const BLOCK_COUNT = 7 // the first 7 entries of control.holdingBlocks are distinct
-
-const selectBlock = (delta: number) => {
-  let index = control.holdingIndex
-  if (index >= BLOCK_COUNT) index = 0
-  index = (index + delta + BLOCK_COUNT) % BLOCK_COUNT
+// ---------- block selection (hotbar + inventory) ----------
+const selectSlot = (index: number) => {
   control.holdingIndex = index
   control.holdingBlock = control.holdingBlocks[index]
-
-  // keep the desktop hotbar in sync
-  const items = ui.bag.items
-  items.forEach(item => item.classList.remove('selected'))
-  items[index]?.classList.add('selected')
-  ui.bag.current = index
 }
+
+const selectBlock = (delta: number) => {
+  const n = control.holdingBlocks.length
+  selectSlot((((control.holdingIndex + delta) % n) + n) % n)
+}
+
+const hotbar = new Hotbar(control, selectSlot)
 
 const blockLabel = document.querySelector('.block-label') as HTMLDivElement
 let lastBlock: BlockType | null = null
 const updateBlockLabel = () => {
   if (control.holdingBlock === lastBlock) return
   lastBlock = control.holdingBlock
-  const text = `Block: ${BLOCK_NAMES[control.holdingBlock] ?? '?'}`
+  const text = `Block: ${blockInfo(control.holdingBlock)?.name ?? '?'}`
   blockLabel.textContent = text
   stereo.setLabel(text)
 }
+
+const inventory = new Inventory(control, type => {
+  control.holdingBlocks[control.holdingIndex] = type
+  control.holdingBlock = type
+  saveHotbar(control.holdingBlocks)
+})
+
+const openInventory = () => {
+  // a window can't be used inside the headset: open the menu instead
+  if (state.mode === 'vr') {
+    pause()
+    return
+  }
+  if (!state.playing || state.inventoryOpen) return
+  gamepad.releaseAll()
+  ui.joystick.releaseAll()
+  setInventoryOpen(true)
+  inventory.show()
+  if (document.pointerLockElement) control.control.unlock()
+}
+
+const closeInventory = () => {
+  if (!state.inventoryOpen) return
+  setInventoryOpen(false)
+  inventory.hide()
+  // PC: catch the mouse again (works from a click or key press)
+  if (!isMobile && state.playing) control.control.lock()
+}
+
+const toggleInventory = () =>
+  state.inventoryOpen ? closeInventory() : openInventory()
+
+inventory.onCloseRequest = closeInventory
+ui.joystick.onInventory = openInventory
+
+// PC: E = inventory, Esc = menu
+document.addEventListener('keydown', e => {
+  if (e.key === 'e' || e.key === 'E') {
+    if (state.inventoryOpen) closeInventory()
+    else if (document.pointerLockElement) openInventory()
+  } else if (e.key === 'Escape' && state.inventoryOpen) {
+    setInventoryOpen(false)
+    inventory.hide()
+    ui.onPause()
+  }
+})
 
 // ---------- start / pause ----------
 const playButton = document.querySelector('#play') as HTMLButtonElement
@@ -98,6 +134,10 @@ const start = (mode: 'normal' | 'vr') => {
 ui.joystick.onSelectBlock = delta => selectBlock(delta)
 
 const pause = () => {
+  if (state.inventoryOpen) {
+    setInventoryOpen(false)
+    inventory.hide()
+  }
   gamepad.releaseAll()
   ui.joystick.releaseAll()
   if (document.pointerLockElement) {
@@ -137,7 +177,8 @@ const gamepad = new GamepadInput(control, {
     camera.quaternion.setFromEuler(lookEuler)
   },
   // VR: step turning (smooth turning in a headset easily makes you sick)
-  snapTurn: () => state.mode === 'vr' && settings.snapTurn
+  snapTurn: () => state.mode === 'vr' && settings.snapTurn,
+  inventory: toggleInventory
 })
 const padTest = new GamepadTest(gamepad)
 document.querySelector('#pad-test')!.addEventListener('click', padTest.show)
@@ -191,6 +232,7 @@ document.querySelector('#distance')!.textContent = `Sichtweite: ${terrain.distan
   terrain.update()
   ui.update()
   updateBlockLabel()
+  hotbar.update()
 
   if (state.playing && state.mode === 'vr') {
     stereo.render(renderer, scene, camera)

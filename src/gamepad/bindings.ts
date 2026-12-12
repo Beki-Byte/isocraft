@@ -14,6 +14,7 @@ export type Action =
   | 'nextBlock'
   | 'prevBlock'
   | 'menu'
+  | 'inventory'
   | 'turnLeft'
   | 'turnRight'
   | 'lookUp'
@@ -41,6 +42,7 @@ export const ACTIONS: { action: Action; label: string; prompt: string }[] = [
   { action: 'nextBlock', label: 'Nächster Block', prompt: 'Taste für NÄCHSTER BLOCK drücken' },
   { action: 'prevBlock', label: 'Vorheriger Block', prompt: 'Taste für VORHERIGER BLOCK (oder Überspringen)' },
   { action: 'menu', label: 'Menü', prompt: 'Taste für MENÜ / PAUSE drücken' },
+  { action: 'inventory', label: 'Inventar', prompt: 'Taste für INVENTAR drücken (oder Überspringen)' },
   { action: 'turnLeft', label: 'Links drehen', prompt: 'DREHEN: RECHTEN Stick nach LINKS (oder Überspringen)' },
   { action: 'turnRight', label: 'Rechts drehen', prompt: 'DREHEN: RECHTEN Stick nach RECHTS (oder Überspringen)' },
   { action: 'lookUp', label: 'Hoch schauen', prompt: 'HOCH SCHAUEN: RECHTEN Stick nach VORNE (oder Überspringen)' },
@@ -85,7 +87,8 @@ export const defaultBindings = (): Bindings => ({
   place: [btn(1), btn(6)],
   nextBlock: [btn(3), btn(5)],
   prevBlock: [btn(4)],
-  menu: [btn(9), btn(8)],
+  menu: [btn(9)],
+  inventory: [btn(8)],
   turnLeft: [axis(2, -1), axis(0, -1, 'R'), btn(14, 'R')],
   turnRight: [axis(2, 1), axis(0, 1, 'R'), btn(15, 'R')],
   lookUp: [axis(3, -1), axis(1, -1, 'R'), btn(12, 'R')],

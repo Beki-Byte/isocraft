@@ -197,3 +197,138 @@ body.vr.playing .fps { display: none; }
   margin: 12px 0 0;
   font-size: 1rem;
 }
+
+/* ---------- hotbar ---------- */
+.hotbar {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  z-index: 6;
+  gap: 3px;
+  padding: 3px;
+  background: hsla(0, 0%, 11%, 0.55);
+  border: 2px solid hsla(0, 0%, 100%, 0.35);
+  border-radius: 8px;
+}
+body.playing:not(.vr) .hotbar { display: flex; }
+.hotbar-slot {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  padding: 5px;
+  background: hsla(0, 0%, 30%, 0.6);
+  border: 2px solid hsla(0, 0%, 60%, 0.8);
+  border-radius: 6px;
+  touch-action: none;
+}
+.hotbar-slot img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.hotbar-slot span {
+  position: absolute;
+  left: 3px;
+  top: 0;
+  font-size: 10px;
+  color: #eee;
+  text-shadow: 1px 1px 0 #000;
+  pointer-events: none;
+}
+body.mobile .hotbar-slot span { display: none; }
+.hotbar-slot.selected {
+  border-color: #ffeb3b;
+  box-shadow: 0 0 0 2px #ffeb3b;
+  background: hsla(50, 80%, 40%, 0.5);
+}
+/* phones: smaller, fits between joystick and buttons */
+@media (max-width: 900px) {
+  .hotbar-slot { width: 36px; height: 36px; padding: 3px; }
+}
+
+/* ---------- inventory ---------- */
+.inventory {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 2vh;
+  background: hsla(0, 0%, 0%, 0.45);
+  touch-action: none;
+}
+.inventory.hidden { display: none; }
+.inv-panel {
+  width: min(720px, 94vw);
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  background: hsla(210, 25%, 18%, 0.95);
+  border: 3px solid #8fb3d9;
+  border-radius: 14px;
+  color: white;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+.inv-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 2px solid hsla(210, 40%, 70%, 0.3);
+  font-family: Minecraft, sans-serif;
+}
+.inv-tabs { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.inv-tab, .inv-close {
+  font-family: sans-serif;
+  font-size: 15px;
+  color: white;
+  padding: 6px 12px;
+  border-radius: 20px;
+  border: 2px solid hsla(210, 40%, 70%, 0.5);
+  background: hsla(210, 25%, 28%, 1);
+}
+.inv-tab.active { background: #2e7d32; border-color: #81c784; }
+.inv-close { padding: 6px 12px; font-size: 18px; }
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+  padding: 10px;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.inv-grid * { touch-action: pan-y; }
+.inv-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  color: white;
+  font-size: 12px;
+  font-family: sans-serif;
+  background: hsla(210, 20%, 30%, 1);
+  border: 2px solid hsla(210, 30%, 50%, 0.6);
+  border-radius: 10px;
+}
+.inv-item img {
+  width: 40px;
+  height: 40px;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.inv-item.picked { background: #2e7d32; border-color: #a5d6a7; }
+.inv-hint { padding: 0 12px 8px; font-size: 12px; color: #bcd; font-family: sans-serif; }
+@media (max-height: 450px) {
+  .inv-item { padding: 4px 2px; font-size: 11px; }
+  .inv-item img { width: 32px; height: 32px; }
+  .inv-head { padding: 4px 8px; }
+}
+
+/* while the inventory is open: no game buttons */
+body.inventory-open .touch-controls,
+body.inventory-open .pause-btn { display: none !important; }

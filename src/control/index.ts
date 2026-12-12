@@ -7,6 +7,7 @@ import Block from '../terrain/mesh/block'
 import Noise from '../terrain/noise'
 import Audio from '../audio'
 import { isMobile } from '../utils'
+import { loadHotbar } from '../terrain/catalog'
 enum Side {
   front,
   back,
@@ -95,19 +96,8 @@ export default class Control {
   raycaster: THREE.Raycaster
   far: number
 
-  holdingBlock = BlockType.grass
-  holdingBlocks = [
-    BlockType.grass,
-    BlockType.stone,
-    BlockType.tree,
-    BlockType.wood,
-    BlockType.diamond,
-    BlockType.quartz,
-    BlockType.glass,
-    BlockType.grass,
-    BlockType.grass,
-    BlockType.grass
-  ]
+  holdingBlocks: BlockType[] = loadHotbar()
+  holdingBlock: BlockType = this.holdingBlocks[0]
   holdingIndex = 0
   wheelGap = false
   clickInterval?: ReturnType<typeof setInterval>
@@ -411,6 +401,11 @@ export default class Control {
             block.object.getMatrixAt(block.instanceId!, matrix)
             const position = new THREE.Vector3().setFromMatrixPosition(matrix)
 
+            // no free slot left for this block type
+            if (this.terrain.isFull(this.holdingBlock)) {
+              return
+            }
+
             // return when block overlaps with player
             if (
               position.x + normal.x === Math.round(this.camera.position.x) &&
@@ -476,6 +471,7 @@ export default class Control {
     if (isNaN(parseInt(e.key)) || e.key === '0') {
       return
     }
+    if (parseInt(e.key) > this.holdingBlocks.length) return
     this.holdingIndex = parseInt(e.key) - 1
 
     this.holdingBlock = this.holdingBlocks[this.holdingIndex] ?? BlockType.grass
@@ -489,10 +485,10 @@ export default class Control {
       }, 100)
       if (e.deltaY > 0) {
         this.holdingIndex++
-        this.holdingIndex > 9 && (this.holdingIndex = 0)
+        this.holdingIndex >= this.holdingBlocks.length && (this.holdingIndex = 0)
       } else if (e.deltaY < 0) {
         this.holdingIndex--
-        this.holdingIndex < 0 && (this.holdingIndex = 9)
+        this.holdingIndex < 0 && (this.holdingIndex = this.holdingBlocks.length - 1)
       }
       this.holdingBlock =
         this.holdingBlocks[this.holdingIndex] ?? BlockType.grass

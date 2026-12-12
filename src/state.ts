@@ -3,7 +3,13 @@
  */
 export const state = {
   mode: 'normal' as 'normal' | 'vr',
-  playing: false
+  playing: false,
+  inventoryOpen: false
+}
+
+export const setInventoryOpen = (open: boolean) => {
+  state.inventoryOpen = open
+  document.body.classList.toggle('inventory-open', open)
 }
 
 export const setPlaying = (playing: boolean) => {

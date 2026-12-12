@@ -1,5 +1,4 @@
 import FPS from './fps'
-import Bag from './bag'
 import Terrain from '../terrain'
 import Block from '../terrain/mesh/block'
 import Control from '../control'
@@ -7,12 +6,11 @@ import { Mode } from '../player'
 import Joystick from './joystick'
 import { isMobile } from '../utils'
 import * as THREE from 'three'
-import { setPlaying } from '../state'
+import { setPlaying, state } from '../state'
 
 export default class UI {
   constructor(terrain: Terrain, control: Control) {
     this.fps = new FPS()
-    this.bag = new Bag()
     this.joystick = new Joystick(control)
 
     this.crossHair.className = 'cross-hair'
@@ -41,7 +39,7 @@ export default class UI {
 
     // save load
     this.save?.addEventListener('click', () => {
-      if (this.save?.innerHTML === 'Speichern & Beenden') {
+      if (this.save?.innerHTML === 'Speichern und Beenden') {
         // save game
         window.localStorage.setItem(
           'block',
@@ -154,10 +152,6 @@ export default class UI {
 
     // menu and fullscreen
     document.body.addEventListener('keydown', (e: KeyboardEvent) => {
-      // menu
-      if (e.key === 'e' && document.pointerLockElement) {
-        !isMobile && control.control.unlock()
-      }
 
       // fullscreen
       if (e.key === 'f') {
@@ -176,6 +170,8 @@ export default class UI {
 
     // play / pause handler
     document.addEventListener('pointerlockchange', () => {
+      // the inventory releases the mouse but must not open the pause menu
+      if (!document.pointerLockElement && state.inventoryOpen) return
       if (document.pointerLockElement) {
         this.onPlay()
       } else {
@@ -196,7 +192,6 @@ export default class UI {
   }
 
   fps: FPS
-  bag: Bag
   joystick: Joystick
 
   menu = document.querySelector('.menu')
@@ -245,7 +240,7 @@ export default class UI {
     setPlaying(false)
     this.menu?.classList.remove('hidden')
     this.crossHair.classList.add('hidden')
-    this.save && (this.save.innerHTML = 'Speichern & Beenden')
+    this.save && (this.save.innerHTML = 'Speichern und Beenden')
     this.github && this.github.classList.remove('hidden')
   }
 
