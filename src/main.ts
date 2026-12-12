@@ -91,10 +91,15 @@ const start = (mode: 'normal' | 'vr') => {
   playButton.click()
   // the original code has no pause on phones, so resuming needs onPlay here
   if (isMobile && !state.playing) ui.onPlay()
+  ui.joystick.updateFlyButton()
 }
+
+// touch "next block" button
+ui.joystick.onSelectBlock = delta => selectBlock(delta)
 
 const pause = () => {
   gamepad.releaseAll()
+  ui.joystick.releaseAll()
   if (document.pointerLockElement) {
     control.control.unlock() // -> pointerlockchange -> ui.onPause()
   } else {

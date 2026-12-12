@@ -5,20 +5,21 @@ import { htmlToDom } from '../../utils'
 import UI from './joystick.html?raw'
 import { state } from '../../state'
 
-// touch look / tap only while playing in normal mode (not in menus, not in VR)
+// touch input only while playing in normal mode (not in menus, not in VR)
 const touchActive = () => state.playing && state.mode === 'normal'
 
-enum ActionKey {
-  FRONT = 'front',
-  LEFT = 'left',
-  RIGHT = 'right',
-  BACK = 'back',
-  MODE = 'mode',
-  JUMP = 'jump',
-  UP = 'up',
-  DOWN = 'down'
-}
+const keyEvent = (key: string) => ({ key } as KeyboardEvent)
+const clickEvent = (button: number) =>
+  ({ button, preventDefault: () => {} } as MouseEvent)
 
+const MOVE_KEYS = ['w', 's', 'a', 'd'] as const
+type MoveKey = typeof MOVE_KEYS[number]
+
+/**
+ * Touch controls: virtual joystick (left), action buttons (right) and
+ * swipe anywhere else to look around. Uses fixed buttons instead of the
+ * original tap / long-press gestures, which a real finger rarely hit.
+ */
 export default class Joystick {
   constructor(control: Control) {
     this.control = control
@@ -26,125 +27,248 @@ export default class Joystick {
   }
 
   control: Control
-  pageX = 0
-  pageY = 0
-  clickX = 0
-  clickY = 0
   euler: THREE.Euler
-  clickTimeout?: ReturnType<typeof setTimeout>
-  clickInterval?: ReturnType<typeof setInterval>
-  hold = false
-
-  // emit keyboard event
-  private emitKeyboardEvent = (key: string) => {
-    return {
-      key
-    } as KeyboardEvent
-  }
-
-  // emit click event
-  private emitClickEvent = (button: number) => {
-    return {
-      button,
-      preventDefault: () => { }
-    } as MouseEvent
-  }
-
-  // init joystick button
-  private initButton = ({
-    actionKey,
-    key
-  }: {
-    actionKey: ActionKey
-    key: string
-  }) => {
-    const button = document.querySelector(
-      `#action-${actionKey}`
-    ) as HTMLButtonElement
-    button.addEventListener('pointermove', e => {
-      e.stopPropagation()
-    })
-    button.addEventListener('pointerdown', e => {
-      this.control.setMovementHandler(this.emitKeyboardEvent(key))
-      e.stopPropagation()
-    })
-    button.addEventListener('pointerup', e => {
-      this.control.resetMovementHandler(this.emitKeyboardEvent(key))
-      e.stopPropagation()
-    })
-    // extra config for mode switch button
-    if (actionKey === ActionKey.MODE && key === 'q') {
-      this.initButton({ actionKey: ActionKey.MODE, key: ' ' })
-      button.addEventListener('pointerdown', () => {
-        if (this.control.player.mode === Mode.flying) {
-          document.querySelector('#action-down')?.classList.remove('hidden')
-        } else {
-          document.querySelector('#action-down')?.classList.add('hidden')
-        }
-      })
-    }
-  }
-
   initialized = false
+
+  /** set from main.ts: switch the held block */
+  onSelectBlock: (delta: number) => void = () => {}
+
+  // joystick state
+  stickId: number | null = null
+  stickHeld: Record<MoveKey, boolean> = { w: false, s: false, a: false, d: false }
+  knob?: HTMLElement
+  base?: HTMLElement
+
+  // look state
+  lookId: number | null = null
+  lookX = 0
+  lookY = 0
+
+  // hold actions
+  breakInterval?: ReturnType<typeof setInterval>
+  jumpHeld = false
+  downHeld = false
+
+  private setMove = (wanted: Record<MoveKey, boolean>) => {
+    for (const key of MOVE_KEYS) {
+      if (wanted[key] && !this.stickHeld[key]) {
+        this.control.setMovementHandler(keyEvent(key))
+      } else if (!wanted[key] && this.stickHeld[key]) {
+        this.control.resetMovementHandler(keyEvent(key))
+        // the release of one key zeroes the axis: re-apply the others
+        for (const other of MOVE_KEYS) {
+          if (other !== key && wanted[other]) {
+            this.control.setMovementHandler(keyEvent(other))
+          }
+        }
+      }
+    }
+    this.stickHeld = { ...wanted }
+  }
+
+  /** stop all touch input (pause / leaving the game) */
+  releaseAll = () => {
+    this.setMove({ w: false, s: false, a: false, d: false })
+    this.stickId = null
+    if (this.knob) this.knob.style.transform = ''
+    this.lookId = null
+    this.breakInterval && clearInterval(this.breakInterval)
+    if (this.jumpHeld) this.control.resetMovementHandler(keyEvent(' '))
+    if (this.downHeld) this.control.resetMovementHandler(keyEvent('Shift'))
+    this.jumpHeld = false
+    this.downHeld = false
+    document
+      .querySelectorAll('.touch-btn.active')
+      .forEach(b => b.classList.remove('active'))
+  }
+
+  // ---------- joystick ----------
+  private updateStick = (e: PointerEvent) => {
+    const base = this.base!
+    const rect = base.getBoundingClientRect()
+    const radius = rect.width / 2
+    let dx = e.clientX - (rect.left + radius)
+    let dy = e.clientY - (rect.top + radius)
+    const len = Math.hypot(dx, dy)
+    if (len > radius) {
+      dx = (dx / len) * radius
+      dy = (dy / len) * radius
+    }
+    this.knob!.style.transform = `translate(${dx}px, ${dy}px)`
+
+    // 8 directions, small dead zone in the middle
+    const x = dx / radius
+    const y = dy / radius
+    const t = 0.35
+    this.setMove({ w: y < -t, s: y > t, a: x < -t, d: x > t })
+  }
+
+  private initStick = () => {
+    this.base = document.querySelector('#stick-base') as HTMLElement
+    this.knob = document.querySelector('#stick-knob') as HTMLElement
+    const base = this.base
+
+    base.addEventListener('pointerdown', e => {
+      e.stopPropagation()
+      if (!touchActive() || this.stickId !== null) return
+      this.stickId = e.pointerId
+      try {
+        base.setPointerCapture(e.pointerId)
+      } catch {}
+      this.updateStick(e)
+    })
+    base.addEventListener('pointermove', e => {
+      e.stopPropagation()
+      if (e.pointerId !== this.stickId) return
+      this.updateStick(e)
+    })
+    const end = (e: PointerEvent) => {
+      e.stopPropagation()
+      if (e.pointerId !== this.stickId) return
+      this.stickId = null
+      this.knob!.style.transform = ''
+      this.setMove({ w: false, s: false, a: false, d: false })
+    }
+    base.addEventListener('pointerup', end)
+    base.addEventListener('pointercancel', end)
+    base.addEventListener('lostpointercapture', end)
+  }
+
+  // ---------- buttons ----------
+  private button = (
+    id: string,
+    down: () => void,
+    up: () => void = () => {}
+  ) => {
+    const button = document.querySelector(`#${id}`) as HTMLButtonElement
+    let pointer: number | null = null
+    button.addEventListener('pointerdown', e => {
+      e.stopPropagation()
+      e.preventDefault()
+      if (!touchActive() || pointer !== null) return
+      pointer = e.pointerId
+      try {
+        button.setPointerCapture(e.pointerId)
+      } catch {}
+      button.classList.add('active')
+      down()
+    })
+    const end = (e: PointerEvent) => {
+      e.stopPropagation()
+      if (e.pointerId !== pointer) return
+      pointer = null
+      button.classList.remove('active')
+      up()
+    }
+    button.addEventListener('pointerup', end)
+    button.addEventListener('pointercancel', end)
+    button.addEventListener('lostpointercapture', end)
+    button.addEventListener('pointermove', e => e.stopPropagation())
+    return button
+  }
+
+  private initButtons = () => {
+    // jump (in flying mode: fly up while held)
+    this.button(
+      'touch-jump',
+      () => {
+        this.jumpHeld = true
+        this.control.setMovementHandler(keyEvent(' '))
+      },
+      () => {
+        this.jumpHeld = false
+        this.control.resetMovementHandler(keyEvent(' '))
+      }
+    )
+
+    // fly down (only visible while flying)
+    this.button(
+      'touch-down',
+      () => {
+        this.downHeld = true
+        this.control.setMovementHandler(keyEvent('Shift'))
+      },
+      () => {
+        this.downHeld = false
+        this.control.resetMovementHandler(keyEvent('Shift'))
+      }
+    )
+
+    // break block, repeats while held
+    this.button(
+      'touch-break',
+      () => {
+        this.control.mousedownHandler(clickEvent(0))
+        this.breakInterval = setInterval(() => {
+          this.control.mousedownHandler(clickEvent(0))
+        }, 333)
+      },
+      () => {
+        this.breakInterval && clearInterval(this.breakInterval)
+      }
+    )
+
+    // place block
+    this.button('touch-place', () => {
+      this.control.mousedownHandler(clickEvent(2))
+    })
+
+    // switch block
+    this.button('touch-next', () => this.onSelectBlock(1))
+
+    // fly toggle
+    const fly = this.button('touch-fly', () => {
+      this.control.setMovementHandler(keyEvent('q'))
+      this.updateFlyButton()
+    })
+    this.flyButton = fly
+  }
+
+  flyButton?: HTMLButtonElement
+
+  /** show the fly state and the "down" button while flying */
+  updateFlyButton = () => {
+    const flying = this.control.player.mode === Mode.flying
+    this.flyButton?.classList.toggle('on', flying)
+    document.querySelector('#touch-down')?.classList.toggle('hidden', !flying)
+  }
+
+  // ---------- look around (swipe anywhere else) ----------
+  private initLook = () => {
+    document.addEventListener('pointerdown', e => {
+      if (!touchActive() || e.pointerType === 'mouse') return
+      if (this.lookId !== null) return
+      // ignore taps on other UI (menu button etc.)
+      if ((e.target as HTMLElement)?.closest?.('button')) return
+      this.lookId = e.pointerId
+      this.lookX = e.clientX
+      this.lookY = e.clientY
+    })
+    document.addEventListener('pointermove', e => {
+      if (e.pointerId !== this.lookId || !touchActive()) return
+      const camera = this.control.camera
+      this.euler.setFromQuaternion(camera.quaternion)
+      this.euler.y -= 0.006 * (e.clientX - this.lookX)
+      this.euler.x -= 0.006 * (e.clientY - this.lookY)
+      this.euler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.euler.x))
+      camera.quaternion.setFromEuler(this.euler)
+      this.lookX = e.clientX
+      this.lookY = e.clientY
+    })
+    const end = (e: PointerEvent) => {
+      if (e.pointerId === this.lookId) this.lookId = null
+    }
+    document.addEventListener('pointerup', end)
+    document.addEventListener('pointercancel', end)
+  }
+
   init = () => {
     if (this.initialized) return
     this.initialized = true
     htmlToDom(UI)
-
-    this.initButton({ actionKey: ActionKey.FRONT, key: 'w' })
-    this.initButton({ actionKey: ActionKey.LEFT, key: 'a' })
-    this.initButton({ actionKey: ActionKey.RIGHT, key: 'd' })
-    this.initButton({ actionKey: ActionKey.BACK, key: 's' })
-    this.initButton({ actionKey: ActionKey.MODE, key: 'q' })
-    this.initButton({ actionKey: ActionKey.UP, key: ' ' })
-    this.initButton({ actionKey: ActionKey.DOWN, key: 'Shift' })
-
-    // camera control
-    document.addEventListener('pointermove', e => {
-      if (!touchActive()) return
-      if (this.pageX !== 0 || this.pageY !== 0) {
-        this.euler.setFromQuaternion(this.control.camera.quaternion)
-        this.euler.y -= 0.01 * (e.pageX - this.pageX)
-        this.euler.x -= 0.01 * (e.pageY - this.pageY)
-        this.euler.x = Math.max(
-          -Math.PI / 2,
-          Math.min(Math.PI / 2, this.euler.x)
-        )
-        this.control.camera.quaternion.setFromEuler(this.euler)
-      }
-      this.pageX = e.pageX
-      this.pageY = e.pageY
-      this.clickTimeout && clearTimeout(this.clickTimeout)
-    })
-
-    // click control
-    document.addEventListener('pointerdown', e => {
-      if (!touchActive()) return
-      this.clickX = e.pageX
-      this.clickY = e.pageY
-
-      this.clickTimeout = setTimeout(() => {
-        if (e.pageX === this.clickX && e.pageY === this.clickY) {
-          this.control.mousedownHandler(this.emitClickEvent(0))
-          this.clickInterval = setInterval(() => {
-            this.control.mousedownHandler(this.emitClickEvent(0))
-          }, 333)
-          this.hold = true
-        }
-      }, 500)
-    })
-
-    document.addEventListener('pointerup', e => {
-      if (!touchActive()) return
-      this.clickTimeout && clearTimeout(this.clickTimeout)
-      this.clickInterval && clearInterval(this.clickInterval)
-
-      if (!this.hold && e.pageX === this.clickX && e.pageY === this.clickY) {
-        this.control.mousedownHandler(this.emitClickEvent(2))
-      }
-      this.hold = false
-      this.pageX = 0
-      this.pageY = 0
-    })
+    this.initStick()
+    this.initButtons()
+    this.initLook()
+    this.updateFlyButton()
   }
 }

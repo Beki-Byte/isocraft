@@ -1,61 +1,82 @@
-<div class="joystick">
-  <button id="action-front" class="joystick-button front" role="div">🔼</button>
-  <button id="action-left" class="joystick-button left" role="div">◀️</button>
-  <button id="action-right" class="joystick-button right" role="div">▶️</button>
-  <button id="action-back" class="joystick-button back" role="div">🔽</button>
-  <button id="action-mode" class="joystick-button mode" role="div">⏹️</button>
-  <button id="action-up" class="joystick-button up" role="div">🔼</button>
-  <button id="action-down" class="joystick-button down hidden" role="div">
-    🔽
-  </button>
+<div class="joystick touch-controls">
+  <div class="stick-base" id="stick-base">
+    <div class="stick-knob" id="stick-knob"></div>
+  </div>
+
+  <div class="touch-right">
+    <button id="touch-next" class="touch-btn next" aria-label="Block wechseln">🔄</button>
+    <button id="touch-fly" class="touch-btn fly small" aria-label="Fliegen">✈️</button>
+    <button id="touch-place" class="touch-btn place" aria-label="Bauen">🧱</button>
+    <button id="touch-break" class="touch-btn break" aria-label="Abbauen">⛏️</button>
+    <button id="touch-down" class="touch-btn down hidden" aria-label="Runter">⬇</button>
+    <button id="touch-jump" class="touch-btn jump" aria-label="Springen">⬆</button>
+  </div>
 </div>
 
 <style>
-  .joystick {
+  .stick-base {
     position: fixed;
-    bottom: 0;
+    left: max(24px, env(safe-area-inset-left));
+    bottom: 24px;
+    width: 140px;
+    height: 140px;
+    border-radius: 50%;
+    background: hsla(0, 0%, 100%, 0.15);
+    border: 3px solid hsla(0, 0%, 100%, 0.5);
+    touch-action: none;
+  }
+  .stick-knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 64px;
+    height: 64px;
+    margin: -32px 0 0 -32px;
+    border-radius: 50%;
+    background: hsla(0, 0%, 100%, 0.6);
+    border: 2px solid white;
+    pointer-events: none;
+  }
+  .touch-right {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right));
+    bottom: 16px;
     display: grid;
-    width: 100%;
-    grid-template-columns: repeat(auto-fill, 50px);
-    grid-template-rows: repeat(3, 1fr);
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(3, 64px);
     gap: 10px;
-    padding: 10px;
   }
-  .joystick-button {
-    width: 52px;
-    height: 50px;
-    font-size: 50px;
-    line-height: 50px;
-    padding: 0px;
-    border: none;
-    background-color: transparent;
+  .touch-btn {
+    width: 64px;
+    height: 64px;
+    padding: 0;
+    font-size: 30px;
+    line-height: 60px;
+    color: white;
+    background: hsla(0, 0%, 11%, 0.45);
+    border: 2px solid hsla(0, 0%, 100%, 0.6);
+    border-radius: 14px;
+    touch-action: none;
   }
-  .front {
-    grid-column: 2 / 3;
-    grid-row: 1;
+  .touch-btn.active {
+    background: hsla(105, 90%, 27%, 0.8);
   }
-  .left {
-    grid-column: 1 / 2;
-    grid-row: 2;
+  .touch-btn.small {
+    width: 48px;
+    height: 48px;
+    font-size: 22px;
+    line-height: 44px;
+    justify-self: center;
+    align-self: center;
   }
-  .right {
-    grid-column: 3 / 4;
-    grid-row: 2;
+  .touch-btn.on {
+    background: hsla(200, 90%, 40%, 0.85);
   }
-  .back {
-    grid-column: 2 / 3;
-    grid-row: 3;
-  }
-  .mode {
-    grid-column: 2 / 3;
-    grid-row: 2;
-  }
-  .up {
-    grid-column: -3 / -2;
-    grid-row: 2;
-  }
-  .down {
-    grid-column: -3 / -2;
-    grid-row: 3;
-  }
+  .next { grid-column: 2; grid-row: 1; }
+  .fly { grid-column: 3; grid-row: 1; }
+  .place { grid-column: 1; grid-row: 2; }
+  .break { grid-column: 2; grid-row: 2; }
+  .down { grid-column: 2; grid-row: 3; }
+  .jump { grid-column: 3; grid-row: 2 / 4; height: auto; }
+  .touch-btn.hidden { display: none; }
 </style>
