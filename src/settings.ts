@@ -8,6 +8,8 @@ export interface Settings {
   vrFov: number
   /** render resolution in % of CSS pixels (pixel ratio) */
   quality: number
+  /** VR: turn with the stick in 30° steps (true) or smoothly (false) */
+  snapTurn: boolean
 }
 
 const KEY = 'vr-settings'
@@ -15,7 +17,8 @@ const KEY = 'vr-settings'
 const defaults: Settings = {
   eyeDistance: 50,
   vrFov: 80,
-  quality: 100
+  quality: 100,
+  snapTurn: true
 }
 
 const load = (): Partial<Settings> => {

@@ -29,6 +29,21 @@ export default class Control {
     this.player = player
     this.terrain = terrain
     this.control = new PointerLockControls(camera, document.body)
+
+    // walk in the direction the head looks (heading of the view), also when
+    // the head is tilted sideways in VR (the original used the camera's
+    // right vector, which slows down / stops walking when the head rolls)
+    const heading = new THREE.Euler(0, 0, 0, 'YXZ')
+    this.control.moveForward = (distance: number) => {
+      heading.setFromQuaternion(camera.quaternion, 'YXZ')
+      camera.position.x -= Math.sin(heading.y) * distance
+      camera.position.z -= Math.cos(heading.y) * distance
+    }
+    this.control.moveRight = (distance: number) => {
+      heading.setFromQuaternion(camera.quaternion, 'YXZ')
+      camera.position.x += Math.cos(heading.y) * distance
+      camera.position.z -= Math.sin(heading.y) * distance
+    }
     this.audio = audio
 
     this.raycaster = new THREE.Raycaster()
@@ -702,7 +717,9 @@ export default class Control {
 
   update = () => {
     this.p1 = performance.now()
-    const delta = (this.p1 - this.p2) / 1000
+    // cap the time step: after a stutter (e.g. world generation on the phone)
+    // a huge step would let the player fall through the ground
+    const delta = Math.min((this.p1 - this.p2) / 1000, 0.05)
     if (
       // dev mode
       this.player.mode === Mode.flying

@@ -34,7 +34,8 @@
 
     <div class="features hidden">
       <p>
-        <b>Joy-Con:</b> Stick = laufen, Tasten siehe „Joy-Con-Test“.
+        <b>Joy-Con:</b> linker Stick = laufen (immer in Blickrichtung),
+        rechter Stick = drehen (VR: in 30°-Schritten), Tasten siehe „Joy-Con-Test“.
         Die Menü-Taste pausiert, im VR-Modus kommst du damit zurück ins Menü.<br />
         <b>Handy:</b> Pfeile = laufen, Wischen = umschauen,
         Tippen = Block setzen, lange drücken = Block abbauen<br />
@@ -51,6 +52,8 @@
 
       <p id="vr-fov">Zoom / Sichtfeld (VR): 80</p>
       <input type="range" id="vr-fov-input" class="slider" min="40" max="120" value="80" step="1" />
+
+      <button id="turn-mode" class="button turn-mode">Drehen (VR): in 30°-Schritten</button>
 
       <p id="quality">Bildqualität: 100%</p>
       <input type="range" id="quality-input" class="slider" min="50" max="100" value="100" step="5" />

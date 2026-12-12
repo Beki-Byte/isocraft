@@ -130,7 +130,9 @@ const gamepad = new GamepadInput(control, {
     lookEuler.y += yaw
     lookEuler.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, lookEuler.x + pitch))
     camera.quaternion.setFromEuler(lookEuler)
-  }
+  },
+  // VR: step turning (smooth turning in a headset easily makes you sick)
+  snapTurn: () => state.mode === 'vr' && settings.snapTurn
 })
 const padTest = new GamepadTest(gamepad)
 document.querySelector('#pad-test')!.addEventListener('click', padTest.show)
@@ -138,7 +140,7 @@ document.querySelector('#pad-test')!.addEventListener('click', padTest.show)
 // ---------- settings sliders ----------
 const bindSlider = (
   id: string,
-  key: keyof typeof settings,
+  key: 'eyeDistance' | 'vrFov' | 'quality',
   label: (v: number) => string,
   apply?: () => void
 ) => {
@@ -158,6 +160,17 @@ bindSlider('vr-fov', 'vrFov', v => `Zoom / Sichtfeld (VR): ${v}`)
 bindSlider('quality', 'quality', v => `Bildqualität: ${v}%`, () =>
   renderer.setPixelRatio(settings.quality / 100)
 )
+// turn mode toggle
+const turnButton = document.querySelector('#turn-mode') as HTMLButtonElement
+const turnLabel = () =>
+  (turnButton.textContent = `Drehen (VR): ${settings.snapTurn ? 'in 30°-Schritten' : 'gleichmäßig'}`)
+turnLabel()
+turnButton.addEventListener('click', () => {
+  settings.snapTurn = !settings.snapTurn
+  saveSettings()
+  turnLabel()
+})
+
 // show the real initial render distance
 ;(document.querySelector('#distance-input') as HTMLInputElement).value = String(terrain.distance)
 document.querySelector('#distance')!.textContent = `Sichtweite: ${terrain.distance}`

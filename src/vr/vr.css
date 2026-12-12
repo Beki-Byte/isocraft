@@ -186,3 +186,9 @@ body.vr.playing .fps { display: none; }
 .menu *, .settings *, .features *, .pad-test * {
   touch-action: pan-y;
 }
+
+.settings .turn-mode {
+  width: 100%;
+  margin: 12px 0 0;
+  font-size: 1rem;
+}

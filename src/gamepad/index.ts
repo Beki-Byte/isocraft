@@ -11,6 +11,7 @@ import {
 
 const PRESS = 0.5
 const DEADZONE = 0.2
+const SNAP_ANGLE = Math.PI / 6 // 30°
 
 const keyEvent = (key: string) => ({ key } as KeyboardEvent)
 const clickEvent = (button: number) =>
@@ -29,6 +30,8 @@ export interface GamepadCallbacks {
   selectBlock: (delta: number) => void
   /** analog turn: yaw / pitch in radians for this frame */
   look: (yaw: number, pitch: number) => void
+  /** true: turn in 30° steps instead of smoothly */
+  snapTurn: () => boolean
 }
 
 /**
@@ -158,7 +161,14 @@ export default class GamepadInput {
     // turning / looking (analog)
     const turn = values.turnRight - values.turnLeft
     const pitch = values.lookUp - values.lookDown
-    const yaw = Math.abs(turn) > DEADZONE ? -turn * 2.5 * dt : 0
+    let yaw = 0
+    if (this.callbacks.snapTurn()) {
+      // one 30° step per stick push (stick must return to the middle in between)
+      if (rising('turnLeft')) yaw += SNAP_ANGLE
+      if (rising('turnRight')) yaw -= SNAP_ANGLE
+    } else if (Math.abs(turn) > DEADZONE) {
+      yaw = -turn * 2.5 * dt
+    }
     const pitchDelta = Math.abs(pitch) > DEADZONE ? pitch * 1.8 * dt : 0
     if (yaw || pitchDelta) this.callbacks.look(yaw, pitchDelta)
 

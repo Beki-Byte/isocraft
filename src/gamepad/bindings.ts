@@ -20,6 +20,7 @@ export type Action =
   | 'lookDown'
 
 export interface Binding {
+  /** gamepad id, '*' = any, 'main' = any except a right Joy-Con, 'R' = right Joy-Con */
   pad: string
   type: 'button' | 'axis'
   index: number
@@ -30,46 +31,65 @@ export type Bindings = Record<Action, Binding[]>
 
 /** order = order of the learn assistant */
 export const ACTIONS: { action: Action; label: string; prompt: string }[] = [
-  { action: 'forward', label: 'Vorwärts', prompt: 'Stick nach VORNE drücken' },
-  { action: 'back', label: 'Rückwärts', prompt: 'Stick nach HINTEN drücken' },
-  { action: 'left', label: 'Links', prompt: 'Stick nach LINKS drücken' },
-  { action: 'right', label: 'Rechts', prompt: 'Stick nach RECHTS drücken' },
+  { action: 'forward', label: 'Vorwärts', prompt: 'LINKEN Stick nach VORNE drücken' },
+  { action: 'back', label: 'Rückwärts', prompt: 'LINKEN Stick nach HINTEN drücken' },
+  { action: 'left', label: 'Links', prompt: 'LINKEN Stick nach LINKS drücken' },
+  { action: 'right', label: 'Rechts', prompt: 'LINKEN Stick nach RECHTS drücken' },
   { action: 'jump', label: 'Springen', prompt: 'Taste für SPRINGEN drücken' },
   { action: 'break', label: 'Abbauen', prompt: 'Taste für BLOCK ABBAUEN drücken' },
   { action: 'place', label: 'Setzen', prompt: 'Taste für BLOCK SETZEN drücken' },
   { action: 'nextBlock', label: 'Nächster Block', prompt: 'Taste für NÄCHSTER BLOCK drücken' },
   { action: 'prevBlock', label: 'Vorheriger Block', prompt: 'Taste für VORHERIGER BLOCK (oder Überspringen)' },
   { action: 'menu', label: 'Menü', prompt: 'Taste für MENÜ / PAUSE drücken' },
-  { action: 'turnLeft', label: 'Links drehen', prompt: 'LINKS DREHEN: 2. Stick nach links (oder Überspringen)' },
-  { action: 'turnRight', label: 'Rechts drehen', prompt: 'RECHTS DREHEN: 2. Stick nach rechts (oder Überspringen)' },
-  { action: 'lookUp', label: 'Hoch schauen', prompt: 'HOCH SCHAUEN: 2. Stick nach vorne (oder Überspringen)' },
-  { action: 'lookDown', label: 'Runter schauen', prompt: 'RUNTER SCHAUEN: 2. Stick nach hinten (oder Überspringen)' }
+  { action: 'turnLeft', label: 'Links drehen', prompt: 'DREHEN: RECHTEN Stick nach LINKS (oder Überspringen)' },
+  { action: 'turnRight', label: 'Rechts drehen', prompt: 'DREHEN: RECHTEN Stick nach RECHTS (oder Überspringen)' },
+  { action: 'lookUp', label: 'Hoch schauen', prompt: 'HOCH SCHAUEN: RECHTEN Stick nach VORNE (oder Überspringen)' },
+  { action: 'lookDown', label: 'Runter schauen', prompt: 'RUNTER SCHAUEN: RECHTEN Stick nach HINTEN (oder Überspringen)' }
 ]
 
-const btn = (index: number): Binding => ({ pad: '*', type: 'button', index })
-const axis = (index: number, sign: number): Binding => ({
-  pad: '*',
+const btn = (index: number, pad = '*'): Binding => ({ pad, type: 'button', index })
+const axis = (index: number, sign: number, pad = 'main'): Binding => ({
+  pad,
   type: 'axis',
   index,
   sign
 })
 
-/** defaults for the "standard" gamepad layout (Xbox/Switch Pro/Joy-Con pair) */
+/** two Joy-Cons show up as two gamepads: recognise the right one by its name */
+export const isRightJoyCon = (id: string) =>
+  /joy-?con.*\(r\)|joy-?con.*right|product: 2007/i.test(id)
+
+/**
+ * 'main' = the walking controller, 'R' = a right Joy-Con next to it.
+ * A right Joy-Con alone counts as 'main', so a single Joy-Con always walks.
+ */
+const padMatches = (token: string, pad: Gamepad, hasMain: boolean) => {
+  if (token === '*') return true
+  const right = isRightJoyCon(pad.id)
+  if (token === 'main') return !right || !hasMain
+  if (token === 'R') return right && hasMain
+  return token === pad.id
+}
+
+/**
+ * Defaults for the "standard" gamepad layout. The stick of a right Joy-Con
+ * (its own gamepad, axes 0/1) never walks: it turns and looks.
+ */
 export const defaultBindings = (): Bindings => ({
-  forward: [axis(1, -1), btn(12)],
-  back: [axis(1, 1), btn(13)],
-  left: [axis(0, -1), btn(14)],
-  right: [axis(0, 1), btn(15)],
+  forward: [axis(1, -1), btn(12, 'main')],
+  back: [axis(1, 1), btn(13, 'main')],
+  left: [axis(0, -1), btn(14, 'main')],
+  right: [axis(0, 1), btn(15, 'main')],
   jump: [btn(0)],
   break: [btn(2), btn(7)],
   place: [btn(1), btn(6)],
   nextBlock: [btn(3), btn(5)],
   prevBlock: [btn(4)],
   menu: [btn(9), btn(8)],
-  turnLeft: [axis(2, -1)],
-  turnRight: [axis(2, 1)],
-  lookUp: [axis(3, -1)],
-  lookDown: [axis(3, 1)]
+  turnLeft: [axis(2, -1), axis(0, -1, 'R'), btn(14, 'R')],
+  turnRight: [axis(2, 1), axis(0, 1, 'R'), btn(15, 'R')],
+  lookUp: [axis(3, -1), axis(1, -1, 'R'), btn(12, 'R')],
+  lookDown: [axis(3, 1), axis(1, 1, 'R'), btn(13, 'R')]
 })
 
 const KEY = 'gamepad-bindings'
@@ -108,8 +128,9 @@ export const isPressed = (b: GamepadButton | undefined) =>
 /** value 0..1 of one binding */
 export const readBinding = (b: Binding, pads: Gamepad[]) => {
   let value = 0
+  const hasMain = pads.some(p => !isRightJoyCon(p.id))
   for (const pad of pads) {
-    if (b.pad !== '*' && b.pad !== pad.id) continue
+    if (!padMatches(b.pad, pad, hasMain)) continue
     if (b.type === 'button') {
       if (isPressed(pad.buttons[b.index])) value = 1
     } else {
@@ -130,7 +151,8 @@ export const readAction = (bindings: Bindings, action: Action, pads: Gamepad[]) 
 }
 
 export const describeBinding = (b: Binding) => {
-  const pad = b.pad === '*' ? '' : ` (${shortId(b.pad)})`
+  const pad =
+    b.pad === '*' ? '' : b.pad === 'main' ? ' (L)' : b.pad === 'R' ? ' (R)' : ` (${shortId(b.pad)})`
   if (b.type === 'button') return `Taste ${b.index}${pad}`
   return `Achse ${b.index}${(b.sign ?? 1) > 0 ? '+' : '−'}${pad}`
 }
