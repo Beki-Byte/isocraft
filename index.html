@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="./src/static/mc.ico" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#1c1c1c" />
+    <title>Block-Welt VR</title>
+  </head>
+  <body>
+    <script type="module" src="./src/main.ts"></script>
+
+    <div class="menu start">
+      <h1 class="birthday">Alles Gute zum Geburtstag, Ismail Eymen! 🎉</h1>
+      <div class="menu-buttons">
+        <button id="vr-play" class="button big">🥽 VR-Modus</button>
+        <button id="normal-play" class="button big">📱 Normal spielen</button>
+        <button id="save" class="button">Spiel laden</button>
+        <button id="pad-test" class="button">🎮 Joy-Con-Test</button>
+        <button id="setting" class="button">⚙️ Einstellungen</button>
+        <button id="feature" class="button">Anleitung</button>
+        <button id="exit" class="button">Beenden</button>
+      </div>
+      <!-- original play button, used internally -->
+      <button id="play" class="hidden">Play</button>
+      <footer class="footer">
+        Basiert auf „minecraft-threejs“ von Yulei Zhu (MIT-Lizenz)
+      </footer>
+    </div>
+
+    <div class="features hidden">
+      <p>
+        <b>Joy-Con:</b> Stick = laufen, Tasten siehe „Joy-Con-Test“.
+        Die Menü-Taste pausiert, im VR-Modus kommst du damit zurück ins Menü.<br />
+        <b>Handy:</b> Pfeile = laufen, Wischen = umschauen,
+        Tippen = Block setzen, lange drücken = Block abbauen<br />
+        <b>PC:</b> WASD = laufen, Maus = umschauen, Linksklick = abbauen,
+        Rechtsklick = setzen, Mausrad / 1-7 = Block wechseln,
+        Leertaste = springen, E = Menü, F = Vollbild
+      </p>
+      <button id="back" class="button">Zurück</button>
+    </div>
+
+    <div class="settings hidden">
+      <p id="eye-distance">Augenabstand (VR): 50%</p>
+      <input type="range" id="eye-distance-input" class="slider" min="30" max="70" value="50" step="1" />
+
+      <p id="vr-fov">Zoom / Sichtfeld (VR): 80</p>
+      <input type="range" id="vr-fov-input" class="slider" min="40" max="120" value="80" step="1" />
+
+      <p id="quality">Bildqualität: 100%</p>
+      <input type="range" id="quality-input" class="slider" min="50" max="100" value="100" step="5" />
+
+      <p id="distance">Sichtweite: 2</p>
+      <input type="range" id="distance-input" min="1" max="8" value="2" step="1" />
+
+      <p id="fov">Sichtfeld (normal): 70</p>
+      <input type="range" id="fov-input" min="40" max="100" value="70" step="1" />
+
+      <p id="music">Musik: An</p>
+      <input type="range" id="music-input" min="0" max="1" value="1" step="1" />
+
+      <p class="settings-hint">
+        Tipp: Wenn du in der Brille doppelt siehst, Augenabstand ändern.
+        Wenn das Bild zu groß oder zu klein wirkt, Zoom ändern.
+        Ruckelt es, Bildqualität oder Sichtweite verringern.
+      </p>
+      <button id="setting-back" class="button">Übernehmen</button>
+    </div>
+
+    <button id="pause-btn" class="pause-btn">⏸</button>
+    <div class="block-label"></div>
+
+    <div class="save-modal hidden">Spiel gespeichert!</div>
+    <div class="load-modal hidden">Spiel geladen!</div>
+  </body>
+</html>

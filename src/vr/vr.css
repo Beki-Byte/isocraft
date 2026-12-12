@@ -1,0 +1,188 @@
+/* ---------- start screen ---------- */
+.menu {
+  height: 100vh;
+  padding-top: 0;
+  box-sizing: border-box;
+  justify-content: center;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.birthday {
+  color: #ffeb3b;
+  text-shadow: 3px 3px 0 #000;
+  font-size: clamp(1.4rem, 5vw, 3rem);
+  margin: 2vh 4vw 3vh;
+  line-height: 1.3;
+}
+.menu-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 300px));
+  gap: 12px 18px;
+  justify-content: center;
+}
+.menu-buttons .button {
+  width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+.menu-buttons .big {
+  font-size: 1.5rem;
+  padding: 16px 10px;
+  background-color: #218306;
+}
+.menu:not(.start) .birthday {
+  font-size: clamp(1rem, 3vw, 1.6rem);
+}
+.footer {
+  position: static;
+  transform: none;
+  margin-top: 3vh;
+  font-size: 0.8rem;
+}
+@media (max-height: 500px) {
+  .menu-buttons .button { padding: 8px; font-size: 1rem; }
+  .menu-buttons .big { padding: 12px 8px; font-size: 1.2rem; }
+}
+
+/* settings / guide fit on a landscape phone */
+.settings,
+.features {
+  top: 3vh;
+  height: auto;
+  max-height: 92vh;
+  overflow-y: auto;
+  touch-action: pan-y;
+  width: min(420px, 85vw);
+  box-sizing: border-box;
+  padding-bottom: 12px;
+}
+.settings p { margin: 8px 0 2px; }
+.settings-hint { font-size: 0.8rem; line-height: 1.2rem; }
+.slider {
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background-color: #dddddd;
+  box-shadow: 0 0 0 2px black;
+  touch-action: none;
+}
+.slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 30px;
+  background-color: #218306;
+  box-shadow: 0 0 0 2px black;
+}
+.save-modal, .load-modal { margin-top: 10vh; }
+
+/* ---------- in-game HUD ---------- */
+.pause-btn {
+  display: none;
+  position: fixed;
+  right: 10px;
+  top: 10px;
+  z-index: 2;
+  width: 54px;
+  height: 54px;
+  font-size: 28px;
+  border: 2px solid #a4a4a4;
+  background: hsla(0, 0%, 11%, 0.5);
+  color: white;
+}
+body.mobile.playing:not(.vr) .pause-btn { display: block; }
+
+.block-label {
+  display: none;
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  padding: 4px 10px;
+  color: white;
+  background: hsla(0, 0%, 11%, 0.5);
+}
+body.mobile.playing:not(.vr) .block-label { display: block; }
+
+/* ---------- VR ---------- */
+.vr-hud { display: none; }
+body.vr.playing .vr-hud { display: block; }
+body.vr.playing .cross-hair,
+body.vr .joystick,
+body.vr .bag,
+body.vr.playing .fps { display: none; }
+
+.vr-eye {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  text-align: center;
+  color: white;
+}
+.vr-cross {
+  font-size: 2rem;
+  line-height: 2rem;
+  text-shadow: 0 0 3px #000;
+}
+.vr-label {
+  position: absolute;
+  top: 28vh;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.9rem;
+  padding: 2px 6px;
+  background: hsla(0, 0%, 11%, 0.5);
+}
+
+/* ---------- Joy-Con test ---------- */
+.pad-test {
+  z-index: 5;
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  touch-action: pan-y;
+  padding: 10px 20px;
+  box-sizing: border-box;
+  color: white;
+  background: hsla(0, 0%, 11%, 0.95);
+  font-family: sans-serif;
+}
+.pad-test h2 { margin: 4px 0; font-family: Minecraft, sans-serif; }
+.pad-test .pad {
+  margin: 8px 0;
+  padding: 8px;
+  border: 2px solid #727272;
+}
+.pad-test .pad small { display: block; color: #aaa; margin-bottom: 4px; }
+.chip {
+  display: inline-block;
+  min-width: 26px;
+  margin: 2px;
+  padding: 3px 6px;
+  text-align: center;
+  background: #444;
+  border: 1px solid #666;
+  font-size: 0.85rem;
+}
+.chip.on { background: #218306; border-color: #17cd07; }
+.chip.action small { display: block; font-size: 0.65rem; color: #ccc; }
+.pad-learn {
+  margin: 10px 0;
+  padding: 12px;
+  border: 3px solid #ffeb3b;
+  text-align: center;
+}
+.pad-prompt { font-size: 1.5rem; color: #ffeb3b; margin-bottom: 6px; }
+.pad-step { margin-bottom: 10px; }
+.pad-controls { margin-top: 12px; }
+.pad-test .button { width: auto; min-width: 180px; margin: 4px; }
+
+/* neutral start background (no logo behind the birthday title) */
+.start {
+  background-image: linear-gradient(180deg, #5fa8e8 0%, #87ceeb 55%, #5c9e31 55%, #4a7d27 70%, #79553a 70%, #5d3f2a 100%);
+}
+
+/* allow scrolling inside menus on the phone (global rule disables touch actions) */
+.menu *, .settings *, .features *, .pad-test * {
+  touch-action: pan-y;
+}
