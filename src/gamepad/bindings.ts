@@ -24,7 +24,11 @@ export type Action =
   | 'down'
 
 export interface Binding {
-  /** gamepad id, '*' = any, 'main' = any except a right Joy-Con, 'R' = right Joy-Con */
+  /**
+   * gamepad id, '*' = any, 'main' = any except a right Joy-Con, 'R' = right
+   * Joy-Con next to a left one, 'duo' = any while two are connected,
+   * 'soloL' / 'soloR' = the only connected controller (left / right)
+   */
   pad: string
   type: 'button' | 'axis'
   index: number
@@ -71,11 +75,14 @@ export const isRightJoyCon = (id: string) =>
  * 'main' = the walking controller, 'R' = a right Joy-Con next to it.
  * A right Joy-Con alone counts as 'main', so a single Joy-Con always walks.
  */
-const padMatches = (token: string, pad: Gamepad, hasMain: boolean) => {
+const padMatches = (token: string, pad: Gamepad, hasMain: boolean, count: number) => {
   if (token === '*') return true
   const right = isRightJoyCon(pad.id)
   if (token === 'main') return !right || !hasMain
   if (token === 'R') return right && hasMain
+  if (token === 'duo') return count > 1
+  if (token === 'soloL') return count === 1 && !right
+  if (token === 'soloR') return count === 1 && right
   return token === pad.id
 }
 
@@ -90,11 +97,12 @@ export const defaultBindings = (): Bindings => ({
   back: [axis(1, 1)],
   left: [axis(0, -1)],
   right: [axis(0, 1)],
+  // one Joy-Con alone: the left one breaks with L, the right one builds with R
   jump: [btn(1), btn(12, 'main')],
-  break: [btn(7)],
-  place: [btn(6)],
-  nextBlock: [btn(5), btn(15, 'main')],
-  prevBlock: [btn(4), btn(14, 'main')],
+  break: [btn(7), btn(4, 'soloL')],
+  place: [btn(6), btn(5, 'soloR')],
+  nextBlock: [btn(5, 'duo'), btn(15, 'main'), btn(2, 'soloR')],
+  prevBlock: [btn(4, 'duo'), btn(14, 'main')],
   menu: [btn(9), btn(8)],
   inventory: [btn(3), btn(13, 'main')],
   turnLeft: [axis(2, -1), axis(0, -1, 'R')],
@@ -103,7 +111,7 @@ export const defaultBindings = (): Bindings => ({
   lookDown: [axis(3, 1), axis(1, 1, 'R')],
   // stick clicks (L3 / R3)
   gyro: [btn(10), btn(11)],
-  fly: [btn(2)],
+  fly: [btn(2, 'duo')],
   down: [btn(0)]
 })
 
@@ -145,7 +153,7 @@ export const readBinding = (b: Binding, pads: Gamepad[]) => {
   let value = 0
   const hasMain = pads.some(p => !isRightJoyCon(p.id))
   for (const pad of pads) {
-    if (!padMatches(b.pad, pad, hasMain)) continue
+    if (!padMatches(b.pad, pad, hasMain, pads.length)) continue
     if (b.type === 'button') {
       if (isPressed(pad.buttons[b.index])) value = 1
     } else {
@@ -166,8 +174,15 @@ export const readAction = (bindings: Bindings, action: Action, pads: Gamepad[]) 
 }
 
 export const describeBinding = (b: Binding) => {
-  const pad =
-    b.pad === '*' ? '' : b.pad === 'main' ? ' (L)' : b.pad === 'R' ? ' (R)' : ` (${shortId(b.pad)})`
+  const names: Record<string, string> = {
+    '*': '',
+    main: ' (L)',
+    R: ' (R)',
+    duo: ' (zwei Joy-Cons)',
+    soloL: ' (nur linker)',
+    soloR: ' (nur rechter)'
+  }
+  const pad = names[b.pad] ?? ` (${shortId(b.pad)})`
   if (b.type === 'button') return `Taste ${b.index}${pad}`
   return `Achse ${b.index}${(b.sign ?? 1) > 0 ? '+' : '−'}${pad}`
 }

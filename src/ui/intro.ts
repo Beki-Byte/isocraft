@@ -84,7 +84,10 @@ const BUTTON_PART: Record<Side, Record<number, string>> = {
   R: { 0: 'b', 1: 'a', 2: 'y', 3: 'x', 5: 'r', 7: 'zr', 9: 'plus', 11: 'stick', 16: 'home' }
 }
 
-const sidesOf = (b: Binding): Side[] => {
+const sidesOf = (b: Binding, count: number): Side[] => {
+  if (b.pad === 'duo') return count > 1 ? ['L', 'R'] : []
+  if (b.pad === 'soloL') return count === 1 ? ['L'] : []
+  if (b.pad === 'soloR') return count === 1 ? ['R'] : []
   if (b.pad === '*') return ['L', 'R']
   if (b.pad === 'main') return ['L']
   if (b.pad === 'R') return ['R']
@@ -221,18 +224,20 @@ export default class Intro {
       map.get(part)!.add(text)
     }
     const bindings = this.gamepad.bindings
+    // show the buttons for what is connected right now (none: two Joy-Cons)
+    const count = getPads().length || 2
     for (const action of Object.keys(bindings) as Action[]) {
       for (const b of bindings[action]) {
         if (b.type === 'axis') {
           if (axisSide(b) === side) add('stick', NAMES[action])
           continue
         }
-        if (!sidesOf(b).includes(side)) continue
+        if (!sidesOf(b, count).includes(side)) continue
         const part = BUTTON_PART[side][b.index]
         if (part === 'stick') add(part, `Drücken: ${NAMES[action]}`)
         else if (part) add(part, NAMES[action])
         // learned on a specific controller, but no known place in the drawing
-        else if (!['*', 'main', 'R'].includes(b.pad)) {
+        else if (!['*', 'main', 'R', 'duo', 'soloL', 'soloR'].includes(b.pad)) {
           extra.push(`Taste ${b.index}: ${NAMES[action]}`)
         }
       }
