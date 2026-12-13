@@ -34,6 +34,7 @@ export default class Gyro {
   enable = () => {
     this.active = true
     this.needsAlign = true
+    this.pitchOffset = 0
     if (this.listening) return
     this.listening = true
 
