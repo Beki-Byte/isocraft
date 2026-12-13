@@ -11,6 +11,7 @@ import { loadHotbar } from '../terrain/catalog'
 import { featureAt, surfaceY, waterAt, SEA_LEVEL } from '../world/terrain-shape'
 import { isFullCube } from '../terrain/mesh/geometry'
 import { breakTime, Cracks, Material, ToolKind } from '../game/mining'
+import { isItem } from '../game/items'
 
 /** blocks with a front side that faces the player when placed */
 const FACING = [
@@ -525,6 +526,9 @@ export default class Control {
             // using a block (e.g. sleeping in a bed) instead of building on it
             const hitType = BlockType[block.object.name as any] as unknown as BlockType
             if (this.onUseBlock(hitType, position)) return
+
+            // tools and weapons can't be built
+            if (isItem(this.holdingBlock)) return
 
             // no free slot left for this block type
             if (this.terrain.isFull(this.holdingBlock)) {

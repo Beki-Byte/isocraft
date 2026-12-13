@@ -45,6 +45,7 @@ import tex_sandstone_top from '../static/textures/block/sandstone_top.png'
 import tex_tnt_top from '../static/textures/block/tnt_top.png'
 import tex_quartz_block_top from '../static/textures/block/quartz_block_top.png'
 import { isoIcon, ICONS } from '../ui/icons'
+import { KINDS, MATERIALS, toolId, toolName, toolPicture } from '../game/items'
 import tex_cactus_side from '../static/textures/block/cactus_side.png'
 import tex_cactus_top from '../static/textures/block/cactus_top.png'
 import tex_spruce_log from '../static/textures/block/spruce_log.png'
@@ -67,7 +68,7 @@ const LEAF_TINT = 'sepia(1) hue-rotate(55deg) saturate(5) brightness(0.8)'
 const SPRUCE_TINT = 'sepia(1) hue-rotate(70deg) saturate(2.2) brightness(0.7)'
 const GRASS_TINT = 'sepia(1) hue-rotate(50deg) saturate(3.5) brightness(0.85)'
 
-export type Category = 'natur' | 'bauen' | 'edel' | 'moebel'
+export type Category = 'natur' | 'bauen' | 'edel' | 'moebel' | 'werkzeug'
 
 export interface BlockInfo {
   type: BlockType
@@ -140,14 +141,25 @@ export const BLOCKS: BlockInfo[] = [
   { type: BlockType.chair, name: 'Stuhl', icon: ICONS.chair, category: 'moebel', flat: true },
   { type: BlockType.torch, name: 'Fackel', icon: tex_torch, category: 'moebel', flat: true },
   { type: BlockType.jackOLantern, name: 'Kürbislaterne', icon: tex_jack, top: tex_pumpkin_top, category: 'moebel' },
-  { type: BlockType.bookshelf, name: 'Bücherregal', icon: tex_bookshelf, category: 'moebel', top: tex_oak_planks }
+  { type: BlockType.bookshelf, name: 'Bücherregal', icon: tex_bookshelf, category: 'moebel', top: tex_oak_planks },
+  // Werkzeuge und Waffen: each kind from wood to diamond
+  ...KINDS.flatMap(kind =>
+    MATERIALS.map(material => ({
+      type: toolId(kind, material),
+      name: toolName({ kind, material }),
+      icon: toolPicture({ kind, material }),
+      category: 'werkzeug' as Category,
+      flat: true
+    }))
+  )
 ]
 
 export const CATEGORIES: { id: Category; label: string; icon: BlockType }[] = [
   { id: 'natur', label: 'Natur', icon: BlockType.grass },
   { id: 'bauen', label: 'Bauen', icon: BlockType.bricks },
   { id: 'edel', label: 'Edel', icon: BlockType.diamond },
-  { id: 'moebel', label: 'Möbel', icon: BlockType.bed }
+  { id: 'moebel', label: 'Möbel', icon: BlockType.bed },
+  { id: 'werkzeug', label: 'Werkzeuge und Waffen', icon: toolId('pickaxe', 'diamond') }
 ]
 
 /** isometric pictures, filled in once the textures are loaded */
@@ -178,9 +190,9 @@ export const DEFAULT_HOTBAR: BlockType[] = [
   BlockType.wood,
   BlockType.bricks,
   BlockType.glass,
-  BlockType.diamond,
   BlockType.gold,
-  BlockType.glowstone
+  toolId('pickaxe', 'diamond'),
+  toolId('sword', 'diamond')
 ]
 
 const KEY = 'hotbar'

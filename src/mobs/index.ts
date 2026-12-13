@@ -169,7 +169,7 @@ export default class Mobs {
 
   // ---------- fighting ----------
   /** hit the mob in the crosshair; true if one was hit */
-  attack = (camera: THREE.PerspectiveCamera, aim = new THREE.Vector2()) => {
+  attack = (camera: THREE.PerspectiveCamera, aim = new THREE.Vector2(), damage = 1) => {
     camera.updateMatrixWorld()
     aimRay.setFromCamera(aim, camera)
     ray.copy(aimRay.ray)
@@ -191,7 +191,7 @@ export default class Mobs {
     }
     if (!best) return false
     if (best.hurt > 0.15) return true // still flashing from the last hit
-    best.hp--
+    best.hp -= damage
     best.hurt = 0.35
     // knock back, away from the player
     const away = tmp.subVectors(best.pos, camera.position).setY(0).normalize()
