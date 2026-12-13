@@ -666,3 +666,6 @@ body.dead .pause-btn { display: none !important; }
 .sleep-fade.show { opacity: 1; }
 /* phones play block sounds, but no music (memory) */
 body.mobile .music-row { display: none; }
+.intro-row .ico-tap {
+  background: radial-gradient(circle, #fff 0 25%, transparent 30%) center / 100% 100% no-repeat;
+}

@@ -305,6 +305,7 @@ export default class Intro {
           <h3>Handy und Tablet</h3>
           ${row('<i class="ico-stick"></i>', 'Laufen')}
           ${row('<i class="ico-swipe"></i>', 'Wischen: umschauen')}
+          ${row('<i class="ico-tap"></i>', 'Tippen: bauen, Finger halten: abbauen')}
           ${row(icon(ICONS.up), 'Springen')}
           ${row(icon(this.breakIcon), 'Abbauen (gedrückt halten)')}
           ${row(icon(iconOf(BlockType.grass)), 'Bauen')}

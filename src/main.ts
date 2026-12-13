@@ -58,7 +58,7 @@ const health = new Health()
 health.peaceful = () => settings.peaceful
 stereo.eyes.forEach(eye => health.addBar(eye))
 const mobs = new Mobs(scene, terrain)
-control.onAttack = () => state.playing && mobs.attack(camera)
+control.onAttack = aim => state.playing && mobs.attack(camera, aim)
 const hand = new Hand(scene, camera, terrain)
 control.onSwing = hand.swing
 

@@ -42,6 +42,8 @@ export default class Control {
     this.player = player
     this.terrain = terrain
     this.control = new PointerLockControls(camera, document.body)
+    // the block outline follows the finger while breaking
+    terrain.highlight.aim = this.aim
 
     // walk in the direction the head looks (heading of the view), also when
     // the head is tilted sideways in VR (the original used the camera's
@@ -297,7 +299,7 @@ export default class Control {
   inWater = false
 
   /** set from main.ts: left click; true = an animal / monster was hit */
-  onAttack: () => boolean = () => false
+  onAttack: (aim: THREE.Vector2) => boolean = () => false
 
   /** set from main.ts: right click on a block; true = handled, don't build */
   onUseBlock: (type: BlockType, position: THREE.Vector3) => boolean = () => false
@@ -305,11 +307,37 @@ export default class Control {
   /** set from main.ts: arm swing on every click */
   onSwing: () => void = () => {}
 
-  mousedownHandler = (e: MouseEvent) => {
+  /**
+   * where on the screen the player aims (-1..1, 0 = crosshair); touch
+   * aims at the finger
+   */
+  aim = new THREE.Vector2()
+
+  // breaking is held: mouse, touch, break button or Joy-Con
+  breaking = false
+  breakRepeat = 0
+
+  beginBreak = () => {
+    if (this.breaking) return
+    this.breaking = true
+    this.breakRepeat = 0.333
+    this.mousedownHandler({ button: 0, preventDefault: () => {} } as MouseEvent, true)
+  }
+
+  endBreak = () => {
+    this.breaking = false
+  }
+
+  mousedownHandler = (e: MouseEvent, internal = false) => {
     e.preventDefault()
+    // a real left click starts holding (the update loop repeats it)
+    if (e.button === 0 && !internal) {
+      this.beginBreak()
+      return
+    }
     this.onSwing()
     // let p1 = performance.now()
-    this.raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
+    this.raycaster.setFromCamera(this.aim, this.camera)
     const block = this.raycaster.intersectObjects(this.terrain.solidBlocks)[0]
     const matrix = new THREE.Matrix4()
 
@@ -318,7 +346,7 @@ export default class Control {
       case 0:
         {
           // hitting an animal or monster comes first
-          if (this.onAttack()) break
+          if (this.onAttack(this.aim)) break
 
           if (block && block.object instanceof THREE.InstancedMesh) {
             // calculate position
@@ -511,7 +539,7 @@ export default class Control {
         break
     }
 
-    if (!isMobile && !this.mouseHolding) {
+    if (!isMobile && !this.mouseHolding && e.button === 2 && !internal) {
       this.mouseHolding = true
       this.clickInterval = setInterval(() => {
         this.mousedownHandler(e)
@@ -523,6 +551,7 @@ export default class Control {
   mouseupHandler = () => {
     this.clickInterval && clearInterval(this.clickInterval)
     this.mouseHolding = false
+    this.endBreak()
   }
 
   changeHoldingBlockHandler = (e: KeyboardEvent) => {
@@ -756,6 +785,15 @@ export default class Control {
     // cap the time step: after a stutter (e.g. world generation on the phone)
     // a huge step would let the player fall through the ground
     const delta = Math.min((this.p1 - this.p2) / 1000, 0.05)
+
+    // holding "break": hit again every third of a second
+    if (this.breaking) {
+      this.breakRepeat -= delta
+      if (this.breakRepeat <= 0) {
+        this.breakRepeat = 0.333
+        this.mousedownHandler({ button: 0, preventDefault: () => {} } as MouseEvent, true)
+      }
+    }
     if (
       // dev mode
       this.player.mode === Mode.flying

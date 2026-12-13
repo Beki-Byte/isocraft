@@ -53,6 +53,7 @@ interface Mob {
 const tmp = new THREE.Vector3()
 const box = new THREE.Box3()
 const ray = new THREE.Ray()
+const aimRay = new THREE.Raycaster()
 
 export default class Mobs {
   constructor(scene: THREE.Scene, terrain: Terrain) {
@@ -168,10 +169,10 @@ export default class Mobs {
 
   // ---------- fighting ----------
   /** hit the mob in the crosshair; true if one was hit */
-  attack = (camera: THREE.PerspectiveCamera) => {
+  attack = (camera: THREE.PerspectiveCamera, aim = new THREE.Vector2()) => {
     camera.updateMatrixWorld()
-    ray.origin.copy(camera.position)
-    camera.getWorldDirection(ray.direction)
+    aimRay.setFromCamera(aim, camera)
+    ray.copy(aimRay.ray)
     let best: Mob | null = null
     let bestDist = 4
     for (const mob of this.list) {

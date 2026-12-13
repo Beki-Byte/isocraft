@@ -92,6 +92,7 @@ export default class GamepadInput {
     }
     if (this.held.jump) this.control.resetMovementHandler(keyEvent(' '))
     if (this.held.down) this.control.resetMovementHandler(keyEvent('Shift'))
+    this.control.endBreak()
     this.syncHeld()
   }
 
@@ -172,17 +173,9 @@ export default class GamepadInput {
       this.control.resetMovementHandler(keyEvent('Shift'))
     }
 
-    // break block, repeats while held
-    if (rising('break')) {
-      this.click(0)
-      this.breakTimer = 0.333
-    } else if (down.break) {
-      this.breakTimer -= dt
-      if (this.breakTimer <= 0) {
-        this.click(0)
-        this.breakTimer = 0.333
-      }
-    }
+    // break block while held
+    if (rising('break')) this.control.beginBreak()
+    else if (!down.break && this.held.break) this.control.endBreak()
 
     // place block
     if (rising('place')) this.click(2)

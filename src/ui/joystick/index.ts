@@ -78,7 +78,10 @@ export default class Joystick {
     this.stickId = null
     if (this.knob) this.knob.style.transform = ''
     this.lookId = null
-    this.breakInterval && clearInterval(this.breakInterval)
+    this.lookState = 'idle'
+    clearTimeout(this.holdTimer)
+    this.control.aim.set(0, 0)
+    this.control.endBreak()
     if (this.jumpHeld) this.control.resetMovementHandler(keyEvent(' '))
     if (this.downHeld) this.control.resetMovementHandler(keyEvent('Shift'))
     this.jumpHeld = false
@@ -200,18 +203,11 @@ export default class Joystick {
       }
     )
 
-    // break block, repeats while held
+    // break block while held
     this.button(
       'touch-break',
-      () => {
-        this.control.mousedownHandler(clickEvent(0))
-        this.breakInterval = setInterval(() => {
-          this.control.mousedownHandler(clickEvent(0))
-        }, 333)
-      },
-      () => {
-        this.breakInterval && clearInterval(this.breakInterval)
-      }
+      () => this.control.beginBreak(),
+      () => this.control.endBreak()
     )
 
     // place block
@@ -254,18 +250,54 @@ export default class Joystick {
   }
 
   // ---------- look around (swipe anywhere else) ----------
+  // like the original game on phones: tap a block = build there,
+  // hold the finger on a block = break it, swipe = look around
+  lookState: 'idle' | 'touch' | 'look' | 'break' = 'idle'
+  startX = 0
+  startY = 0
+  holdTimer = 0
+
+  /** finger position as aim point (-1..1) */
+  private aimAt = (x: number, y: number) => {
+    this.control.aim.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1)
+  }
+
   private initLook = () => {
+    // a real finger always wobbles a little: up to this many pixels is "still"
+    const STILL = 14
     document.addEventListener('pointerdown', e => {
       if (!touchActive() || e.pointerType === 'mouse') return
       if (this.lookId !== null) return
       // ignore taps on other UI (menu button etc.)
       if ((e.target as HTMLElement)?.closest?.('button')) return
       this.lookId = e.pointerId
-      this.lookX = e.clientX
-      this.lookY = e.clientY
+      this.lookX = this.startX = e.clientX
+      this.lookY = this.startY = e.clientY
+      this.lookState = 'touch'
+      clearTimeout(this.holdTimer)
+      this.holdTimer = window.setTimeout(() => {
+        if (this.lookState !== 'touch' || !touchActive()) return
+        this.lookState = 'break'
+        this.aimAt(this.lookX, this.lookY)
+        this.control.beginBreak()
+      }, 300)
     })
     document.addEventListener('pointermove', e => {
       if (e.pointerId !== this.lookId || !touchActive()) return
+      if (this.lookState === 'break') {
+        // breaking follows the finger
+        this.lookX = e.clientX
+        this.lookY = e.clientY
+        this.aimAt(e.clientX, e.clientY)
+        return
+      }
+      if (this.lookState === 'touch') {
+        if (Math.hypot(e.clientX - this.startX, e.clientY - this.startY) < STILL) {
+          return
+        }
+        this.lookState = 'look'
+        clearTimeout(this.holdTimer)
+      }
       const camera = this.control.camera
       this.euler.setFromQuaternion(camera.quaternion)
       this.euler.y -= 0.006 * (e.clientX - this.lookX)
@@ -276,7 +308,17 @@ export default class Joystick {
       this.lookY = e.clientY
     })
     const end = (e: PointerEvent) => {
-      if (e.pointerId === this.lookId) this.lookId = null
+      if (e.pointerId !== this.lookId) return
+      this.lookId = null
+      clearTimeout(this.holdTimer)
+      if (this.lookState === 'touch' && e.type === 'pointerup' && touchActive()) {
+        // short tap: build at the finger
+        this.aimAt(e.clientX, e.clientY)
+        this.control.mousedownHandler(clickEvent(2))
+      }
+      if (this.lookState === 'break') this.control.endBreak()
+      this.control.aim.set(0, 0)
+      this.lookState = 'idle'
     }
     document.addEventListener('pointerup', end)
     document.addEventListener('pointercancel', end)
