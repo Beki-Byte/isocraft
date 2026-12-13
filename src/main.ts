@@ -549,11 +549,12 @@ let lastFrame = performance.now()
     orbitCamera(dt)
     // a few animals walk around the name behind the menu
     mobs.update(dt, spawn.orbit, false, true, () => {})
-    // "Spiel laden" only when there is a saved game
-    loadButton.classList.toggle('hidden', loadButton.innerHTML === 'Spiel laden' && !localStorage.getItem('seed'))
   } else {
     terrain.update()
   }
+
+  // "Spiel laden" only when there is a saved game ("Speichern" always)
+  loadButton.classList.toggle('hidden', onStartScreen() && !localStorage.getItem('seed'))
 
   const cx = Math.round(camera.position.x)
   const cz = Math.round(camera.position.z)
