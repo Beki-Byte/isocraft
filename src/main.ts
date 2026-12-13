@@ -445,6 +445,7 @@ const respawn = () => {
     placeAtSpawn()
   }
   control.velocity.set(0, 0, 0)
+  mobs.clearHostileNear(camera.position, 14)
   generateAround(camera.position.x, camera.position.z)
   // desktop: catch the mouse again
   if (!isMobile && state.mode === 'normal') control.control.lock()

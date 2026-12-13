@@ -175,6 +175,13 @@ export default class Mobs {
     for (const mob of [...this.list]) if (HOSTILE.includes(mob.kind)) this.remove(mob, true)
   }
 
+  /** monsters near a point go away (no dying again right after respawning) */
+  clearHostileNear = (at: THREE.Vector3, radius: number) => {
+    for (const mob of [...this.list]) {
+      if (HOSTILE.includes(mob.kind) && mob.pos.distanceTo(at) < radius) this.remove(mob, true)
+    }
+  }
+
   clearAll = () => {
     for (const mob of [...this.list]) this.remove(mob, false)
   }
