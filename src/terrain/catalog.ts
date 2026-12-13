@@ -44,13 +44,30 @@ import tex_hay_block_top from '../static/textures/block/hay_block_top.png'
 import tex_sandstone_top from '../static/textures/block/sandstone_top.png'
 import tex_tnt_top from '../static/textures/block/tnt_top.png'
 import tex_quartz_block_top from '../static/textures/block/quartz_block_top.png'
-import { isoIcon } from '../ui/icons'
+import { isoIcon, ICONS } from '../ui/icons'
+import tex_cactus_side from '../static/textures/block/cactus_side.png'
+import tex_cactus_top from '../static/textures/block/cactus_top.png'
+import tex_spruce_log from '../static/textures/block/spruce_log.png'
+import tex_spruce_log_top from '../static/textures/block/spruce_log_top.png'
+import tex_spruce_leaves from '../static/textures/block/spruce_leaves.png'
+import tex_iron_ore from '../static/textures/block/iron_ore.png'
+import tex_gold_ore from '../static/textures/block/gold_ore.png'
+import tex_diamond_ore from '../static/textures/block/diamond_ore.png'
+import tex_redstone_ore from '../static/textures/block/redstone_ore.png'
+import tex_crafting_front from '../static/textures/block/crafting_table_front.png'
+import tex_crafting_top from '../static/textures/block/crafting_table_top.png'
+import tex_furnace_front from '../static/textures/block/furnace_front.png'
+import tex_furnace_top from '../static/textures/block/furnace_top.png'
+import tex_jack from '../static/textures/block/jack_o_lantern.png'
+import tex_torch from '../static/textures/block/torch.png'
+import { lavaTexture, bedTopTexture, bedSideTexture } from './mesh/procedural'
 
 // the leaf texture is grey and coloured green in the game
 const LEAF_TINT = 'sepia(1) hue-rotate(55deg) saturate(5) brightness(0.8)'
+const SPRUCE_TINT = 'sepia(1) hue-rotate(70deg) saturate(2.2) brightness(0.7)'
 const GRASS_TINT = 'sepia(1) hue-rotate(50deg) saturate(3.5) brightness(0.85)'
 
-export type Category = 'natur' | 'bauen' | 'edel'
+export type Category = 'natur' | 'bauen' | 'edel' | 'moebel'
 
 export interface BlockInfo {
   type: BlockType
@@ -62,6 +79,8 @@ export interface BlockInfo {
   /** texture of the top face (inventory picture) */
   top?: string
   topTint?: string
+  /** the icon is a flat picture, not a block */
+  flat?: boolean
 }
 
 /** every block the player can place, in inventory order */
@@ -81,6 +100,10 @@ export const BLOCKS: BlockInfo[] = [
   { type: BlockType.pumpkin, name: 'Kürbis', icon: tex_pumpkin_side, category: 'natur', top: tex_pumpkin_top },
   { type: BlockType.melon, name: 'Melone', icon: tex_melon_side, category: 'natur', top: tex_melon_top },
   { type: BlockType.hay, name: 'Heuballen', icon: tex_hay_block_side, category: 'natur', top: tex_hay_block_top },
+  { type: BlockType.cactus, name: 'Kaktus', icon: tex_cactus_side, category: 'natur', top: tex_cactus_top },
+  { type: BlockType.spruceLog, name: 'Fichtenstamm', icon: tex_spruce_log, category: 'natur', top: tex_spruce_log_top },
+  { type: BlockType.spruceLeaves, name: 'Fichtennadeln', icon: tex_spruce_leaves, category: 'natur', tint: SPRUCE_TINT },
+  { type: BlockType.lava, name: 'Lava', icon: lavaTexture.url, category: 'natur' },
   { type: BlockType.bedrock, name: 'Grundgestein', icon: tex_bedrock, category: 'natur' },
   // Bauen
   { type: BlockType.wood, name: 'Eichenholz', icon: tex_oak_planks, category: 'bauen' },
@@ -104,13 +127,27 @@ export const BLOCKS: BlockInfo[] = [
   { type: BlockType.iron, name: 'Eisen', icon: tex_iron_block, category: 'edel' },
   { type: BlockType.emerald, name: 'Smaragd', icon: tex_emerald_block, category: 'edel' },
   { type: BlockType.lapis, name: 'Lapis', icon: tex_lapis_block, category: 'edel' },
-  { type: BlockType.redstone, name: 'Redstone', icon: tex_redstone_block, category: 'edel' }
+  { type: BlockType.redstone, name: 'Redstone', icon: tex_redstone_block, category: 'edel' },
+  { type: BlockType.ironOre, name: 'Eisenerz', icon: tex_iron_ore, category: 'edel' },
+  { type: BlockType.goldOre, name: 'Golderz', icon: tex_gold_ore, category: 'edel' },
+  { type: BlockType.diamondOre, name: 'Diamanterz', icon: tex_diamond_ore, category: 'edel' },
+  { type: BlockType.redstoneOre, name: 'Redstone-Erz', icon: tex_redstone_ore, category: 'edel' },
+  // Möbel
+  { type: BlockType.bed, name: 'Bett', icon: bedSideTexture.url, top: bedTopTexture.url, category: 'moebel' },
+  { type: BlockType.craftingTable, name: 'Werkbank', icon: tex_crafting_front, top: tex_crafting_top, category: 'moebel' },
+  { type: BlockType.furnace, name: 'Ofen', icon: tex_furnace_front, top: tex_furnace_top, category: 'moebel' },
+  { type: BlockType.table, name: 'Tisch', icon: ICONS.table, category: 'moebel', flat: true },
+  { type: BlockType.chair, name: 'Stuhl', icon: ICONS.chair, category: 'moebel', flat: true },
+  { type: BlockType.torch, name: 'Fackel', icon: tex_torch, category: 'moebel', flat: true },
+  { type: BlockType.jackOLantern, name: 'Kürbislaterne', icon: tex_jack, top: tex_pumpkin_top, category: 'moebel' },
+  { type: BlockType.bookshelf, name: 'Bücherregal', icon: tex_bookshelf, category: 'moebel', top: tex_oak_planks }
 ]
 
 export const CATEGORIES: { id: Category; label: string; icon: BlockType }[] = [
   { id: 'natur', label: 'Natur', icon: BlockType.grass },
   { id: 'bauen', label: 'Bauen', icon: BlockType.bricks },
-  { id: 'edel', label: 'Edel', icon: BlockType.diamond }
+  { id: 'edel', label: 'Edel', icon: BlockType.diamond },
+  { id: 'moebel', label: 'Möbel', icon: BlockType.bed }
 ]
 
 /** isometric pictures, filled in once the textures are loaded */
@@ -120,7 +157,7 @@ export const iconVersion = { value: 0 }
 
 export const loadIsoIcons = () =>
   Promise.all(
-    BLOCKS.map(b =>
+    BLOCKS.filter(b => !b.flat).map(b =>
       isoIcon(b.icon, b.top ?? b.icon, b.tint ?? '', b.topTint ?? b.tint ?? '').then(url => {
         isoIcons.set(b.type, url)
       })

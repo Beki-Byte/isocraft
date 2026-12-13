@@ -136,6 +136,46 @@ const CRACKS: Art = [
   '................'
 ]
 
+const WOOD: Record<string, string> = { k: '#3b2a14', l: '#b8945f', b: '#8f6d3f' }
+
+const TABLE: Art = [
+  '................',
+  '................',
+  '................',
+  '................',
+  '.kkkkkkkkkkkkkk.',
+  '.kllllllllllllk.',
+  '.kbbbbbbbbbbbbk.',
+  '.kkkkkkkkkkkkkk.',
+  '..kbk......kbk..',
+  '..kbk......kbk..',
+  '..kbk......kbk..',
+  '..kbk......kbk..',
+  '..kbk......kbk..',
+  '..kbk......kbk..',
+  '..kkk......kkk..',
+  '................'
+]
+
+const CHAIR: Art = [
+  '................',
+  '...kkk..........',
+  '...klk..........',
+  '...kbk..........',
+  '...kbk..........',
+  '...kbk..........',
+  '...kbk..........',
+  '...kbkkkkkkkk...',
+  '...kblllllllk...',
+  '...kbbbbbbbbk...',
+  '...kkkkkkkkkk...',
+  '...kbk....kbk...',
+  '...kbk....kbk...',
+  '...kbk....kbk...',
+  '...kkk....kkk...',
+  '................'
+]
+
 const url = (c: HTMLCanvasElement) => c.toDataURL()
 
 export const ICONS = {
@@ -144,7 +184,9 @@ export const ICONS = {
   next: url(draw(ARROW_RIGHT)),
   backpack: url(draw(BACKPACK)),
   feather: url(draw(FEATHER)),
-  close: url(draw(CROSS))
+  close: url(draw(CROSS)),
+  table: url(draw(TABLE, WOOD)),
+  chair: url(draw(CHAIR, WOOD))
 }
 
 /** stone texture with cracks (the "break" button) */

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import Terrain, { BlockType } from '../terrain'
 import Block from '../terrain/mesh/block'
-import { surfaceY, treeAt } from './terrain-shape'
+import { biomeAt, surfaceY, featureAt, waterAt } from './terrain-shape'
 
 /** 5 rows high pixel letters, '#' = block */
 const GLYPHS: Record<string, string[]> = {
@@ -34,7 +34,7 @@ const lineWidth = (text: string) =>
 const clearAround = (terrain: Terrain, x: number, z: number, r: number) => {
   for (let i = -r; i <= r; i++) {
     for (let k = -r; k <= r; k++) {
-      if (treeAt(terrain.noise, x + i, z + k)) return false
+      if (featureAt(terrain.noise, x + i, z + k) || waterAt(terrain.noise, x + i, z + k)) return false
     }
   }
   return true
@@ -52,7 +52,9 @@ export const findSpawn = (terrain: Terrain) => {
       ]) {
         const x = 8 + dx * 3
         const z = 8 + dz * 3
-        if (clearAround(terrain, x, z, 3)) return { x, z }
+        if (biomeAt(terrain.noise, x, z) === 'plains' && clearAround(terrain, x, z, 3)) {
+          return { x, z }
+        }
       }
     }
   }

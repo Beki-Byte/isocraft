@@ -8,6 +8,18 @@ import Noise from '../terrain/noise'
 import Audio from '../audio'
 import { isMobile } from '../utils'
 import { loadHotbar } from '../terrain/catalog'
+import { featureAt, surfaceY, waterAt, SEA_LEVEL } from '../world/terrain-shape'
+import { isFullCube } from '../terrain/mesh/geometry'
+
+/** blocks with a front side that faces the player when placed */
+const FACING = [
+  BlockType.bed,
+  BlockType.craftingTable,
+  BlockType.furnace,
+  BlockType.jackOLantern,
+  BlockType.chair,
+  BlockType.pumpkin
+]
 enum Side {
   front,
   back,
@@ -281,11 +293,17 @@ export default class Control {
     }
   }
 
+  /** feet in a lake */
+  inWater = false
+
+  /** set from main.ts: right click on a block; true = handled, don't build */
+  onUseBlock: (type: BlockType, position: THREE.Vector3) => boolean = () => false
+
   mousedownHandler = (e: MouseEvent) => {
     e.preventDefault()
     // let p1 = performance.now()
     this.raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
-    const block = this.raycaster.intersectObjects(this.terrain.blocks)[0]
+    const block = this.raycaster.intersectObjects(this.terrain.solidBlocks)[0]
     const matrix = new THREE.Matrix4()
 
     switch (e.button) {
@@ -401,10 +419,16 @@ export default class Control {
             block.object.getMatrixAt(block.instanceId!, matrix)
             const position = new THREE.Vector3().setFromMatrixPosition(matrix)
 
+            // using a block (e.g. sleeping in a bed) instead of building on it
+            const hitType = BlockType[block.object.name as any] as unknown as BlockType
+            if (this.onUseBlock(hitType, position)) return
+
             // no free slot left for this block type
             if (this.terrain.isFull(this.holdingBlock)) {
               return
             }
+            // nothing can be built on top of a torch
+            if (!isFullCube(hitType) && hitType === BlockType.torch) return
 
             // block would overlap with the player
             const targetY = position.y + normal.y
@@ -428,7 +452,19 @@ export default class Control {
               this.velocity.y = 0
             }
 
-            // put the block
+            // put the block; furniture turns its front to the player
+            const rot = FACING.includes(this.holdingBlock)
+              ? (Math.round(
+                  Math.atan2(
+                    this.camera.position.x - (normal.x + position.x),
+                    this.camera.position.z - (normal.z + position.z)
+                  ) /
+                    (Math.PI / 2)
+                ) +
+                  4) %
+                4
+              : 0
+            matrix.makeRotationY((rot * Math.PI) / 2)
             matrix.setPosition(
               normal.x + position.x,
               normal.y + position.y,
@@ -454,7 +490,8 @@ export default class Control {
                 normal.y + position.y,
                 normal.z + position.z,
                 this.holdingBlock,
-                true
+                true,
+                rot
               )
             )
           }
@@ -614,28 +651,22 @@ export default class Control {
         break
     }
 
-    let y =
-      Math.floor(
-        noise.get(x / noise.gap, z / noise.gap, noise.seed) * noise.amp
-      ) + 30
+    const y = surfaceY(noise, x, z)
+    const feature = featureAt(noise, x, z)
 
-    // check custom blocks
-    for (const block of customBlocks) {
-      if (block.x === x && block.z === z) {
-        if (block.placed) {
-          // placed blocks
-          matrix.setPosition(block.x, block.y, block.z)
-          this.tempMesh.setMatrixAt(index++, matrix)
-        } else if (block.y === y) {
-          // removed blocks
-          removed = true
-        } else {
-          for (let i = 1; i <= this.terrain.noise.treeHeight; i++) {
-            if (block.y === y + i) {
-              treeRemoved[i] = true
-            }
-          }
-        }
+    // check custom blocks of this column
+    void customBlocks
+    for (const block of this.terrain.column(x, z)) {
+      if (block.placed) {
+        // placed blocks
+        if (index >= 100) continue
+        matrix.setPosition(block.x, block.y, block.z)
+        this.tempMesh.setMatrixAt(index++, matrix)
+      } else if (block.y === y) {
+        // removed blocks
+        removed = true
+      } else if (block.y > y && block.y - y < treeRemoved.length) {
+        treeRemoved[block.y - y] = true
       }
     }
 
@@ -644,21 +675,9 @@ export default class Control {
       matrix.setPosition(x, y, z)
       this.tempMesh.setMatrixAt(index++, matrix)
     }
-    for (let i = 1; i <= this.terrain.noise.treeHeight; i++) {
-      if (!treeRemoved[i]) {
-        let treeOffset =
-          noise.get(x / noise.treeGap, z / noise.treeGap, noise.treeSeed) *
-          noise.treeAmp
-
-        let stoneOffset =
-          noise.get(x / noise.stoneGap, z / noise.stoneGap, noise.stoneSeed) *
-          noise.stoneAmp
-
-        if (
-          treeOffset > noise.treeThreshold &&
-          y >= 27 &&
-          stoneOffset < noise.stoneThreshold
-        ) {
+    if (feature) {
+      for (let i = 1; i <= feature.height; i++) {
+        if (!treeRemoved[i] && index < 100) {
           matrix.setPosition(x, y + i, z)
           this.tempMesh.setMatrixAt(index++, matrix)
         }
@@ -746,6 +765,23 @@ export default class Control {
       // gravity
       if (Math.abs(this.velocity.y) < this.player.falling) {
         this.velocity.y -= 25 * delta
+      }
+
+      // swimming: sink slowly, hold jump to swim up
+      const feet = this.camera.position.y - this.player.body.height
+      this.inWater =
+        feet < SEA_LEVEL + 0.4 &&
+        waterAt(
+          this.terrain.noise,
+          Math.round(this.camera.position.x),
+          Math.round(this.camera.position.z)
+        )
+      if (this.inWater) {
+        if (this.spaceHolding) {
+          this.velocity.y = 3.5
+        } else {
+          this.velocity.y = Math.max(this.velocity.y, -2.5)
+        }
       }
 
       // up collide handler

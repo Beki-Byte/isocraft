@@ -1,5 +1,8 @@
 import * as THREE from 'three'
 import Terrain from '..'
+import { featureAt, surfaceY } from '../../world/terrain-shape'
+
+const zero = new THREE.Matrix4().set(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
 
 /**
  * Highlight block on crosshair
@@ -59,96 +62,30 @@ export default class BlockHighlight {
 
     for (let i = -8; i < 8; i++) {
       for (let j = -8; j < 8; j++) {
-        // check terrain
-        let x = xPos + i
-        let z = zPos + j
-        let y =
-          Math.floor(
-            noise.get(x / noise.gap, z / noise.gap, noise.seed) * noise.amp
-          ) + 30
-
-        idMap.set(`${x}_${y}_${z}`, this.index)
-        matrix.setPosition(x, y, z)
-        this.instanceMesh.setMatrixAt(this.index++, matrix)
-
-        let stoneOffset =
-          noise.get(x / noise.stoneGap, z / noise.stoneGap, noise.stoneSeed) *
-          noise.stoneAmp
-
-        let treeOffset =
-          noise.get(x / noise.treeGap, z / noise.treeGap, noise.treeSeed) *
-          noise.treeAmp
-
-        // check tree
-        if (
-          treeOffset > noise.treeThreshold &&
-          y - 30 >= -3 &&
-          stoneOffset < noise.stoneThreshold
-        ) {
-          for (let t = 1; t <= noise.treeHeight; t++) {
-            idMap.set(`${x}_${y + t}_${z}`, this.index)
-            matrix.setPosition(x, y + t, z)
-            this.instanceMesh.setMatrixAt(this.index++, matrix)
-          }
-
-          // leaf
-          // for (let i = -3; i < 3; i++) {
-          //   for (let j = -3; j < 3; j++) {
-          //     for (let k = -3; k < 3; k++) {
-          //       if (i === 0 && k === 0) {
-          //         continue
-          //       }
-          //     let leafOffset =
-          //       noise.get(
-          //         (x + i + j) / noise.leafGap,
-          //         (z + k) / noise.leafGap,
-          //         noise.leafSeed
-          //       ) * noise.leafAmp
-
-          //       if (leafOffset > noise.leafThreshold) {
-          //         idMap.set(
-          //           `${x + i}_${y + noise.treeHeight + j}_${z + k}`,
-          //           this.index
-          //         )
-          //         matrix.setPosition(x + i, y + noise.treeHeight + j, z + k)
-          //         this.instanceMesh.setMatrixAt(this.index++, matrix)
-          //       }
-          //     }
-          //   }
-          // }
+        // natural surface block and trunk of this column
+        const x = xPos + i
+        const z = zPos + j
+        const y = surfaceY(noise, x, z)
+        const put = (py: number) => {
+          if (this.index >= 1000) return
+          idMap.set(`${x}_${py}_${z}`, this.index)
+          matrix.setPosition(x, py, z)
+          this.instanceMesh.setMatrixAt(this.index++, matrix)
         }
-      }
-    }
+        put(y)
+        const feature = featureAt(noise, x, z)
+        if (feature) {
+          for (let t = 1; t <= feature.height; t++) put(y + t)
+        }
 
-    // check custom blocks
-    for (const block of this.terrain.customBlocks) {
-      if (block.placed) {
-        matrix.setPosition(block.x, block.y, block.z)
-        this.instanceMesh.setMatrixAt(this.index++, matrix)
-      } else {
-        if (idMap.has(`${block.x}_${block.y}_${block.z}`)) {
-          let id = idMap.get(`${block.x}_${block.y}_${block.z}`)
-          this.instanceMesh.setMatrixAt(
-            id!,
-            new THREE.Matrix4().set(
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0,
-              0
-            )
-          )
+        // placed and removed blocks of this column
+        for (const block of this.terrain.column(x, z)) {
+          if (block.placed) {
+            put(block.y)
+          } else {
+            const id = idMap.get(`${block.x}_${block.y}_${block.z}`)
+            if (id !== undefined) this.instanceMesh.setMatrixAt(id, zero)
+          }
         }
       }
     }

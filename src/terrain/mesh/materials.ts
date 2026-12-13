@@ -46,6 +46,27 @@ import hayTopTex from '../../static/textures/block/hay_block_top.png'
 import terracottaTex from '../../static/textures/block/terracotta.png'
 import clayTex from '../../static/textures/block/clay.png'
 import gravelTex from '../../static/textures/block/gravel.png'
+import waterTex from '../../static/textures/block/water.png'
+import cactusSideTex from '../../static/textures/block/cactus_side.png'
+import cactusTopTex from '../../static/textures/block/cactus_top.png'
+import cactusBottomTex from '../../static/textures/block/cactus_bottom.png'
+import spruceLogTex from '../../static/textures/block/spruce_log.png'
+import spruceLogTopTex from '../../static/textures/block/spruce_log_top.png'
+import spruceLeavesTex from '../../static/textures/block/spruce_leaves.png'
+import ironOreTex from '../../static/textures/block/iron_ore.png'
+import goldOreTex from '../../static/textures/block/gold_ore.png'
+import diamondOreTex from '../../static/textures/block/diamond_ore.png'
+import redstoneOreTex from '../../static/textures/block/redstone_ore.png'
+import craftingTopTex from '../../static/textures/block/crafting_table_top.png'
+import craftingSideTex from '../../static/textures/block/crafting_table_side.png'
+import craftingFrontTex from '../../static/textures/block/crafting_table_front.png'
+import furnaceFrontTex from '../../static/textures/block/furnace_front.png'
+import furnaceSideTex from '../../static/textures/block/furnace_side.png'
+import furnaceTopTex from '../../static/textures/block/furnace_top.png'
+import jackTex from '../../static/textures/block/jack_o_lantern.png'
+import torchTex from '../../static/textures/block/torch.png'
+import grassSnowTex from '../../static/textures/block/grass_block_snow.png'
+import { lavaTexture, bedTopTexture, bedSideTexture } from './procedural'
 
 export enum MaterialType {
   bricks = 'bricks',
@@ -72,6 +93,23 @@ export enum MaterialType {
   terracotta = 'terracotta',
   clay = 'clay',
   gravel = 'gravel',
+  water = 'water',
+  lava = 'lava',
+  cactus = 'cactus',
+  spruceLog = 'spruceLog',
+  spruceLeaves = 'spruceLeaves',
+  ironOre = 'ironOre',
+  goldOre = 'goldOre',
+  diamondOre = 'diamondOre',
+  redstoneOre = 'redstoneOre',
+  bed = 'bed',
+  craftingTable = 'craftingTable',
+  furnace = 'furnace',
+  jackOLantern = 'jackOLantern',
+  table = 'table',
+  chair = 'chair',
+  torch = 'torch',
+  snowyGrass = 'snowyGrass',
   grass = 'grass',
   dirt = 'dirt',
   tree = 'tree',
@@ -204,7 +242,80 @@ export default class Materials {
     hay: sided(haySideTex, hayTopTex),
     terracotta: mat(terracottaTex),
     clay: mat(clayTex),
-    gravel: mat(gravelTex)
+    gravel: mat(gravelTex),
+
+    // ---- generated world ----
+    // the water texture is grey and coloured blue in the game
+    water: mat(waterTex, {
+      color: new THREE.Color(0x5a9bff),
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false
+    }),
+    lava: new THREE.MeshStandardMaterial({
+      map: lavaTexture.texture,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: lavaTexture.texture
+    }),
+    cactus: sided(cactusSideTex, cactusTopTex, cactusBottomTex),
+    spruceLog: sided(spruceLogTex, spruceLogTopTex),
+    spruceLeaves: mat(spruceLeavesTex, {
+      color: new THREE.Color(0x619961),
+      transparent: true
+    }),
+    ironOre: mat(ironOreTex),
+    goldOre: mat(goldOreTex),
+    diamondOre: mat(diamondOreTex),
+    redstoneOre: mat(redstoneOreTex),
+
+    // ---- furniture (front faces +z) ----
+    bed: [
+      new THREE.MeshStandardMaterial({ map: bedSideTexture.texture }),
+      new THREE.MeshStandardMaterial({ map: bedSideTexture.texture }),
+      new THREE.MeshStandardMaterial({ map: bedTopTexture.texture }),
+      mat(oak_wood),
+      new THREE.MeshStandardMaterial({ map: bedSideTexture.texture }),
+      new THREE.MeshStandardMaterial({ map: bedSideTexture.texture })
+    ],
+    craftingTable: [
+      mat(craftingSideTex),
+      mat(craftingSideTex),
+      mat(craftingTopTex),
+      mat(oak_wood),
+      mat(craftingFrontTex),
+      mat(craftingSideTex)
+    ],
+    furnace: [
+      mat(furnaceSideTex),
+      mat(furnaceSideTex),
+      mat(furnaceTopTex),
+      mat(furnaceTopTex),
+      mat(furnaceFrontTex),
+      mat(furnaceSideTex)
+    ],
+    jackOLantern: [
+      mat(pumpkinSideTex),
+      mat(pumpkinSideTex),
+      mat(pumpkinTopTex),
+      mat(pumpkinTopTex),
+      mat(jackTex, { emissive: new THREE.Color(0x6a4a10) }),
+      mat(pumpkinSideTex)
+    ],
+    table: mat(oak_wood),
+    chair: mat(oak_wood),
+    torch: mat(torchTex, {
+      transparent: true,
+      alphaTest: 0.5,
+      emissive: new THREE.Color(0x996633)
+    }),
+    snowyGrass: [
+      mat(grassSnowTex),
+      mat(grassSnowTex),
+      mat(snowTex),
+      mat(dirt),
+      mat(grassSnowTex),
+      mat(grassSnowTex)
+    ]
   }
 
   get = (

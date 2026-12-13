@@ -18,7 +18,8 @@ import Intro from './ui/intro'
 import { blockInfo, saveHotbar, loadIsoIcons } from './terrain/catalog'
 import { isMobile } from './utils'
 import { buildBirthday, SpawnInfo } from './world/birthday'
-import { surfaceY } from './world/terrain-shape'
+import * as shape from './world/terrain-shape'
+const { surfaceY } = shape
 
 import './style.css'
 import './vr/vr.css'
@@ -431,4 +432,4 @@ let lastFrame = performance.now()
 })()
 
 // handy for debugging in the browser console
-;(window as any).game = { camera, control, terrain, gamepad, gyro, state }
+;(window as any).game = { camera, control, terrain, gamepad, gyro, state, shape }

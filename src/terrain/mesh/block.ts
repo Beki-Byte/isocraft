@@ -10,8 +10,10 @@ export default class Block {
     y: number,
     z: number,
     type: BlockType,
-    placed: boolean
+    placed: boolean,
+    rot = 0
   ) {
+    if (rot) this.rot = rot
     this.x = x
     this.y = y
     this.z = z
@@ -23,4 +25,6 @@ export default class Block {
   z: number
   type: BlockType
   placed: boolean
+  /** quarter turns around y (furniture faces the player) */
+  rot?: number
 }

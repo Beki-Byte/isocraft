@@ -5,47 +5,12 @@ import Highlight from './highlight'
 import Noise from './noise'
 
 import Generate from './worker/generate?worker'
+import { geometryFor } from './mesh/geometry'
+import { surfaceY, undergroundType } from '../world/terrain-shape'
 import { isMobile } from '../utils'
 
-export enum BlockType {
-  grass = 0,
-  sand = 1,
-  tree = 2,
-  leaf = 3,
-  dirt = 4,
-  stone = 5,
-  coal = 6,
-  wood = 7,
-  diamond = 8,
-  quartz = 9,
-  glass = 10,
-  bedrock = 11,
-  // placeable building blocks (appended: keeps saved games compatible)
-  bricks = 12,
-  cobblestone = 13,
-  stoneBricks = 14,
-  mossyCobblestone = 15,
-  birchPlanks = 16,
-  sprucePlanks = 17,
-  bookshelf = 18,
-  sandstone = 19,
-  snow = 20,
-  ice = 21,
-  obsidian = 22,
-  gold = 23,
-  iron = 24,
-  emerald = 25,
-  lapis = 26,
-  redstone = 27,
-  glowstone = 28,
-  tnt = 29,
-  pumpkin = 30,
-  melon = 31,
-  hay = 32,
-  terracotta = 33,
-  clay = 34,
-  gravel = 35
-}
+import { BlockType } from './block-type'
+export { BlockType }
 export default class Terrain {
   constructor(scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
     this.scene = scene
@@ -133,17 +98,45 @@ export default class Terrain {
     MaterialType.hay,
     MaterialType.terracotta,
     MaterialType.clay,
-    MaterialType.gravel
+    MaterialType.gravel,
+    MaterialType.water,
+    MaterialType.lava,
+    MaterialType.cactus,
+    MaterialType.spruceLog,
+    MaterialType.spruceLeaves,
+    MaterialType.ironOre,
+    MaterialType.goldOre,
+    MaterialType.diamondOre,
+    MaterialType.redstoneOre,
+    MaterialType.bed,
+    MaterialType.craftingTable,
+    MaterialType.furnace,
+    MaterialType.jackOLantern,
+    MaterialType.table,
+    MaterialType.chair,
+    MaterialType.torch,
+    MaterialType.snowyGrass
   ]
 
   // other properties
   blocks: THREE.InstancedMesh[] = []
   blocksCount: number[] = []
   // share of maxCount reserved per block type (new building blocks: ~700+ each)
-  blocksFactor = [
-    1, 0.2, 0.1, 0.7, 0.1, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
-    ...new Array(24).fill(0.05)
-  ]
+  blocksFactor = (() => {
+    const f = [
+      1, 1, 0.1, 0.7, 0.1, 0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
+      ...new Array(24).fill(0.05),
+      // water, lava, cactus, spruce log, spruce leaves
+      0.6, 0.05, 0.05, 0.1, 0.7,
+      // ores
+      0.03, 0.03, 0.03, 0.03,
+      // furniture
+      ...new Array(7).fill(0.03),
+      // snowy grass: surface of the snow biome
+      1
+    ]
+    return f
+  })()
 
   customBlocks: Block[] = []
   highlight: Highlight
@@ -188,13 +181,11 @@ export default class Terrain {
     this.blocks = []
 
     // create instance meshes
-    const geometry = new THREE.BoxGeometry()
-
     for (let i = 0; i < this.materialType.length; i++) {
       let block = new THREE.InstancedMesh(
-        geometry,
+        geometryFor(i),
         this.materials.get(this.materialType[i]),
-        this.maxCount * this.blocksFactor[i]
+        Math.floor(this.maxCount * this.blocksFactor[i])
       )
       block.name = BlockType[i]
       this.blocks.push(block)
@@ -208,7 +199,7 @@ export default class Terrain {
     // reest count and instance matrix
     for (let i = 0; i < this.blocks.length; i++) {
       this.blocks[i].instanceMatrix = new THREE.InstancedBufferAttribute(
-        new Float32Array(this.maxCount * this.blocksFactor[i] * 16),
+        new Float32Array(Math.floor(this.maxCount * this.blocksFactor[i]) * 16),
         16
       )
     }
@@ -224,6 +215,7 @@ export default class Terrain {
       treeSeed: this.noise.treeSeed,
       stoneSeed: this.noise.stoneSeed,
       coalSeed: this.noise.coalSeed,
+      leafSeed: this.noise.leafSeed,
       idMap: new Map<string, number>(),
       blocksFactor: this.blocksFactor,
       blocksCount: this.blocksCount,
@@ -270,68 +262,64 @@ export default class Terrain {
     }
   }
 
+  // ---- fast lookup of placed / removed blocks ----
+  private indexedArray: Block[] | null = null
+  private indexedLength = 0
+  private columns = new Map<string, Block[]>()
+
+  /** placed / removed blocks of one column (x, z) */
+  column = (x: number, z: number): Block[] => {
+    if (this.indexedArray !== this.customBlocks) {
+      this.indexedArray = this.customBlocks
+      this.indexedLength = 0
+      this.columns.clear()
+    }
+    for (; this.indexedLength < this.customBlocks.length; this.indexedLength++) {
+      const b = this.customBlocks[this.indexedLength]
+      const key = `${b.x}_${b.z}`
+      let list = this.columns.get(key)
+      if (!list) this.columns.set(key, (list = []))
+      list.push(b)
+    }
+    return this.columns.get(`${x}_${z}`) ?? []
+  }
+
+  /** a custom entry exists at this position (placed or removed) */
+  hasCustom = (x: number, y: number, z: number) =>
+    this.column(x, z).some(b => b.y === y)
+
   // generate adjacent blocks after removing a block (vertical infinity world)
   generateAdjacentBlocks = (position: THREE.Vector3) => {
     const { x, y, z } = position
-    const noise = this.noise
-    const yOffset = Math.floor(
-      noise.get(x / noise.gap, z / noise.gap, noise.seed) * noise.amp
-    )
+    if (y > surfaceY(this.noise, x, z)) return
 
-    if (y > 30 + yOffset) {
-      return
+    const changed = new Set<BlockType>()
+    for (const [dx, dy, dz] of [
+      [0, -1, 0],
+      [0, 1, 0],
+      [-1, 0, 0],
+      [1, 0, 0],
+      [0, 0, -1],
+      [0, 0, 1]
+    ]) {
+      const p = new THREE.Vector3(x + dx, y + dy, z + dz)
+      const type = undergroundType(this.noise, p.x, p.y, p.z)
+      if (this.buildBlock(p, type)) changed.add(type)
     }
-
-    const stoneOffset =
-      noise.get(x / noise.stoneGap, z / noise.stoneGap, noise.stoneSeed) *
-      noise.stoneAmp
-
-    let type: BlockType
-
-    if (stoneOffset > noise.stoneThreshold || y < 23) {
-      type = BlockType.stone
-    } else {
-      if (yOffset < -3) {
-        type = BlockType.sand
-      } else {
-        type = BlockType.dirt
-      }
-    }
-
-    this.buildBlock(new THREE.Vector3(x, y - 1, z), type)
-    this.buildBlock(new THREE.Vector3(x, y + 1, z), type)
-    this.buildBlock(new THREE.Vector3(x - 1, y, z), type)
-    this.buildBlock(new THREE.Vector3(x + 1, y, z), type)
-    this.buildBlock(new THREE.Vector3(x, y, z - 1), type)
-    this.buildBlock(new THREE.Vector3(x, y, z + 1), type)
-
-    this.blocks[type].instanceMatrix.needsUpdate = true
+    for (const type of changed) this.blocks[type].instanceMatrix.needsUpdate = true
   }
 
+  /** reveal an underground block; false if there is nothing to reveal */
   buildBlock = (position: THREE.Vector3, type: BlockType) => {
-    const noise = this.noise
-    // check if it's natural terrain
-    const yOffset = Math.floor(
-      noise.get(position.x / noise.gap, position.z / noise.gap, noise.seed) *
-        noise.amp
-    )
-    if (position.y >= 30 + yOffset || position.y < 0) {
-      return
+    // only below the natural surface (above it is air)
+    if (position.y >= surfaceY(this.noise, position.x, position.z) || position.y < 0) {
+      return false
     }
-
     position.y === 0 && (type = BlockType.bedrock)
-    if (this.isFull(type)) return
+    if (this.isFull(type)) return false
 
-    // check custom blocks
-    for (const block of this.customBlocks) {
-      if (
-        block.x === position.x &&
-        block.y === position.y &&
-        block.z === position.z
-      ) {
-        return
-      }
-    }
+    // already revealed or dug out
+    if (this.hasCustom(position.x, position.y, position.z)) return false
 
     // build block
     this.customBlocks.push(
@@ -343,6 +331,12 @@ export default class Terrain {
     this.blocks[type].setMatrixAt(this.getCount(type), matrix)
     this.blocks[type].instanceMatrix.needsUpdate = true
     this.setCount(type)
+    return true
+  }
+
+  /** all block meshes except water (for aiming at blocks) */
+  get solidBlocks() {
+    return this.blocks.filter((_, i) => i !== BlockType.water)
   }
 
   update = () => {
