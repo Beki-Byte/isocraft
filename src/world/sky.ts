@@ -6,7 +6,7 @@ import * as THREE from 'three'
  */
 const DAY_SKY = new THREE.Color(0x87ceeb)
 const NIGHT_SKY = new THREE.Color(0x0a0f26)
-const SUNSET_SKY = new THREE.Color(0xe8955a)
+const SUNSET_SKY = new THREE.Color(0xf59a52)
 const WATER_FOG = new THREE.Color(0x1d3f9e)
 
 /** one full day in seconds (10 minutes, like half a day in the original) */
@@ -119,7 +119,7 @@ export default class Sky {
 
     // sky colour, orange around sunrise and sunset
     this.color.copy(NIGHT_SKY).lerp(DAY_SKY, this.light)
-    const dusk = Math.max(0, 1 - Math.abs(d) / 0.22) * 0.55
+    const dusk = Math.max(0, 1 - Math.abs(d) / 0.25) * 0.7
     this.color.lerp(SUNSET_SKY, dusk)
 
     const fog = this.scene.fog as THREE.Fog
@@ -152,7 +152,8 @@ export default class Sky {
     ;(this.moon.material as THREE.MeshBasicMaterial).opacity = underwater ? 0 : 1
 
     this.stars.position.copy(this.camera.position)
-    ;(this.stars.material as THREE.PointsMaterial).opacity = underwater ? 0 : 1 - this.light
+    // stars only once it is really dark
+    ;(this.stars.material as THREE.PointsMaterial).opacity = underwater ? 0 : THREE.MathUtils.clamp(1 - this.light * 2.5, 0, 1)
   }
 
   /** far end of the fog, set from the view distance */
