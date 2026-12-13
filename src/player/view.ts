@@ -3,7 +3,7 @@ import Terrain from '../terrain'
 import { createFigure, Figure, normalizeSkin, skinTexture } from './model'
 import { outfitById } from './skins'
 import { geometryFor } from '../terrain/mesh/geometry'
-import { isItem, toolOf, toolPicture } from '../game/items'
+import { isItem, itemPicture } from '../game/items'
 import { itemGeometry } from '../ui/hand'
 import { BlockType } from '../terrain/block-type'
 
@@ -172,8 +172,7 @@ export default class PlayerView {
       this.figure.handSlot.remove(this.held)
       this.held = new THREE.Mesh()
       if (isItem(held)) {
-        const tool = toolOf(held)
-        if (tool) itemGeometry(toolPicture(tool)).then(g => (this.held.geometry = g))
+        itemGeometry(itemPicture(held)).then(g => (this.held.geometry = g))
         this.held.material = new THREE.MeshLambertMaterial({ vertexColors: true })
         this.held.scale.setScalar(0.6)
         this.held.rotation.set(0, Math.PI / 2, -Math.PI / 4)

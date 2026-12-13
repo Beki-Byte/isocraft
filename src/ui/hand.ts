@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import Terrain, { BlockType } from '../terrain'
 import { geometryFor } from '../terrain/mesh/geometry'
-import { isItem, toolOf, toolPicture } from '../game/items'
+import { isItem, itemPicture } from '../game/items'
 import { mergeBufferGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils'
 
 /**
@@ -63,12 +63,9 @@ export default class Hand {
         this.mesh.geometry = new THREE.BufferGeometry()
         this.mesh.material = this.itemMaterial
         this.mesh.rotation.set(0.1, Math.PI - 0.55, 0.15)
-        const tool = toolOf(type)
-        if (tool) {
-          itemGeometry(toolPicture(tool)).then(g => {
-            if (this.type === type) this.mesh.geometry = g
-          })
-        }
+        itemGeometry(itemPicture(type)).then(g => {
+          if (this.type === type) this.mesh.geometry = g
+        })
       } else {
         this.mesh.geometry = geometryFor(type)
         this.mesh.material = this.materialFor(type)

@@ -45,7 +45,7 @@ import tex_sandstone_top from '../static/textures/block/sandstone_top.png'
 import tex_tnt_top from '../static/textures/block/tnt_top.png'
 import tex_quartz_block_top from '../static/textures/block/quartz_block_top.png'
 import { isoIcon, ICONS } from '../ui/icons'
-import { KINDS, MATERIALS, toolId, toolName, toolPicture } from '../game/items'
+import { FLINT, KINDS, MATERIALS, itemPicture, toolId, toolName, toolPicture } from '../game/items'
 import tex_cactus_side from '../static/textures/block/cactus_side.png'
 import tex_cactus_top from '../static/textures/block/cactus_top.png'
 import tex_spruce_log from '../static/textures/block/spruce_log.png'
@@ -120,7 +120,7 @@ export const BLOCKS: BlockInfo[] = [
   { type: BlockType.glass, name: 'Glas', icon: tex_glass, category: 'bauen' },
   { type: BlockType.bookshelf, name: 'Bücherregal', icon: tex_bookshelf, category: 'bauen', top: tex_oak_planks },
   { type: BlockType.glowstone, name: 'Leuchtstein', icon: tex_glowstone, category: 'bauen' },
-  { type: BlockType.tnt, name: 'TNT (Deko)', icon: tex_tnt_side, category: 'bauen', top: tex_tnt_top },
+  { type: BlockType.tnt, name: 'TNT', icon: tex_tnt_side, category: 'bauen', top: tex_tnt_top },
   { type: BlockType.obsidian, name: 'Obsidian', icon: tex_obsidian, category: 'bauen' },
   // Edel
   { type: BlockType.diamond, name: 'Diamant', icon: tex_diamond_block, category: 'edel' },
@@ -151,7 +151,8 @@ export const BLOCKS: BlockInfo[] = [
       category: 'werkzeug' as Category,
       flat: true
     }))
-  )
+  ),
+  { type: FLINT, name: 'Feuerzeug', icon: itemPicture(FLINT), category: 'werkzeug', flat: true }
 ]
 
 export const CATEGORIES: { id: Category; label: string; icon: BlockType }[] = [

@@ -1,5 +1,6 @@
 import { BlockType } from '../terrain/block-type'
 import { Material, ToolKind } from './mining'
+import flintPicture from '../static/textures/item/flint_and_steel.png'
 
 /**
  * Tools and weapons. They share the number space of the hotbar with the
@@ -18,6 +19,9 @@ export const toolId = (kind: ToolKind, material: Material) =>
   (ITEM_BASE + KINDS.indexOf(kind) * 10 + MATERIALS.indexOf(material)) as BlockType
 
 export const isItem = (type: number) => type >= ITEM_BASE
+
+/** flint and steel: lights TNT */
+export const FLINT = (ITEM_BASE + 100) as BlockType
 
 export const toolOf = (type: number): Tool | null => {
   if (!isItem(type)) return null
@@ -66,3 +70,10 @@ const FILE_MATERIAL: Record<Material, string> = {
 const pictures = import.meta.globEager('../static/textures/item/*_{pickaxe,axe,shovel,sword}.png') as Record<string, { default: string }>
 export const toolPicture = (t: Tool) =>
   pictures[`../static/textures/item/${FILE_MATERIAL[t.material]}_${t.kind}.png`]?.default ?? ''
+
+/** picture of any item in the hand */
+export const itemPicture = (type: number) => {
+  if (type === FLINT) return flintPicture
+  const tool = toolOf(type)
+  return tool ? toolPicture(tool) : ''
+}

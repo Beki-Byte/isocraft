@@ -22,7 +22,8 @@ import Hand from './ui/hand'
 import PlayerView from './player/view'
 import OutfitScreen from './ui/outfits'
 import { Cracks } from './game/mining'
-import { damageOf, toolOf } from './game/items'
+import { damageOf, toolOf, FLINT } from './game/items'
+import Tnt from './game/tnt'
 import Fireworks from './world/fireworks'
 import { blockInfo, saveHotbar, loadIsoIcons } from './terrain/catalog'
 import { isMobile } from './utils'
@@ -84,6 +85,9 @@ const now0 = new Date()
 const isBirthday = now0.getFullYear() === 2026 && now0.getMonth() === 11 && now0.getDate() === 13
 const fireworks = new Fireworks(scene)
 
+/** set once the TNT exists (removes lit TNT when a new world starts) */
+let clearTnt = () => {}
+
 // ---------- world: prepared behind the start menu ----------
 let spawn!: SpawnInfo
 /** last bed slept in (respawn point), null = at the cake */
@@ -98,6 +102,7 @@ const generateAround = (x: number, z: number) => {
 
 const prepareWorld = () => {
   bed = null
+  clearTnt()
   sky.time = 0.03
   health.reset()
   state.dead = false
@@ -168,6 +173,7 @@ ui.onNewGame = () => {
 }
 ui.onSaveGame = saveSpawn
 ui.onLoadGame = () => {
+  clearTnt()
   mobs.clearAll()
   health.reset()
   loadSpawn()
@@ -532,7 +538,31 @@ const sleep = () => {
 }
 
 // right click on a bed: it becomes the respawn point, at night you sleep
+// TNT: light it with flint and steel
+const tnt = new Tnt(scene, terrain)
+clearTnt = tnt.clear
+let shake = 0
+tnt.onBlast = (at, radius) => {
+  // the closer, the more it hurts (up to 4 hearts), nothing in peaceful mode
+  const body = camera.position.clone()
+  body.y -= 0.9
+  const d = body.distanceTo(at)
+  const reach = radius * 2
+  if (d < reach) {
+    health.damage(Math.round((1 - d / reach) * 8))
+    control.velocity.y = Math.max(control.velocity.y, 6 * (1 - d / reach))
+    shake = Math.max(shake, 0.5 * (1 - d / reach) + 0.15)
+  }
+  mobs.blast(at, radius)
+  // crash: a few stone sounds at once
+  for (let i = 0; i < 3; i++) setTimeout(() => audio.playSound(BlockType.stone), i * 40)
+}
+
 control.onUseBlock = (type, position) => {
+  if (control.holdingBlock === FLINT) {
+    if (type === BlockType.tnt) tnt.ignite(position)
+    return true
+  }
   if (type !== BlockType.bed) return false
   bed = position.clone()
   if (sky.isNight) sleep()
@@ -641,6 +671,7 @@ let lastFrame = performance.now()
   fireworks.update(dt)
   const showFigure = !onStartScreen() && state.mode === 'normal' && !state.dead
   const viewCamera = playerView.update(dt, showFigure, control.holdingBlock)
+  tnt.update(dt, state.playing && !state.dead)
   document.body.classList.toggle('view-front', showFigure && playerView.mode === 'front')
   hand.update(
     dt,
@@ -656,9 +687,19 @@ let lastFrame = performance.now()
   if (state.playing && state.mode === 'vr') {
     stereo.render(renderer, scene, camera)
   } else {
-    renderer.render(scene, viewCamera)
+    // a blast nearby shakes the picture (not in the headset)
+    if (shake > 0) {
+      shake = Math.max(0, shake - dt)
+      const q = viewCamera.quaternion.clone()
+      viewCamera.rotateX((Math.random() - 0.5) * shake * 0.15)
+      viewCamera.rotateY((Math.random() - 0.5) * shake * 0.15)
+      renderer.render(scene, viewCamera)
+      viewCamera.quaternion.copy(q)
+    } else {
+      renderer.render(scene, viewCamera)
+    }
   }
 })()
 
 // handy for debugging in the browser console
-;(window as any).game = { camera, control, terrain, gamepad, gyro, state, shape, sky, health, mobs, playerView }
+;(window as any).game = { camera, control, terrain, gamepad, gyro, state, shape, sky, health, mobs, playerView, tnt }
