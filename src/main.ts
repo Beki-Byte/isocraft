@@ -299,6 +299,10 @@ const pause = () => {
 }
 
 document.querySelector('#vr-play')!.addEventListener('click', () => start('vr'))
+// VR without Joy-Con: tapping the screen (or the button of the headset) opens the menu
+document.addEventListener('pointerdown', () => {
+  if (state.playing && state.mode === 'vr' && !state.dead) pause()
+})
 document.querySelector('#normal-play')!.addEventListener('click', () => start('normal'))
 document.querySelector('#pause-btn')!.addEventListener('click', e => {
   e.stopPropagation()
