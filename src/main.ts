@@ -15,6 +15,7 @@ import { state, setMode, setInventoryOpen } from './state'
 import Hotbar from './ui/hotbar'
 import Inventory from './ui/inventory'
 import Intro from './ui/intro'
+import Gift, { giftEnabled, setGiftEnabled } from './ui/gift'
 import Sky from './world/sky'
 import Health from './game/health'
 import Mobs from './mobs'
@@ -395,6 +396,29 @@ const applyHeadTracking = () => {
 }
 const padTest = new GamepadTest(gamepad)
 const intro = new Intro(gamepad)
+
+// ---------- the wrapped present at the very first start ----------
+const gift = new Gift()
+const giftButton = document.querySelector('.gift-mode') as HTMLButtonElement
+const giftLabel = () =>
+  (giftButton.textContent = `Geschenk beim Öffnen: ${giftEnabled() ? 'an' : 'aus'}`)
+giftLabel()
+giftButton.addEventListener('click', () => {
+  setGiftEnabled(!giftEnabled())
+  giftLabel()
+})
+gift.onOpen = () => (gamepad.suspended = true)
+gift.onClose = () => (gamepad.suspended = false)
+// once the confetti flew it counts as unwrapped
+gift.onSeen = () => {
+  setGiftEnabled(false)
+  giftLabel()
+}
+document.querySelector('.gift-play')!.addEventListener('click', () => {
+  ;(document.querySelector('#setting-back') as HTMLButtonElement).click()
+  gift.show()
+})
+if (giftEnabled()) gift.show()
 document.querySelector('#intro-open')!.addEventListener('click', () => intro.show())
 document.querySelector('#pad-test')!.addEventListener('click', padTest.show)
 

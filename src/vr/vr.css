@@ -720,3 +720,17 @@ body.mobile .music-row { display: none; }
 
 /* the crosshair would sit on the face in the view from the front */
 body.view-front .cross-hair { display: none; }
+
+/* ---------- the wrapped present at the first start ---------- */
+.gift {
+  z-index: 50;
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, #2c3e5c 0%, #172133 55%, #0d131e 100%);
+  touch-action: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.gift.see-through { pointer-events: none; }
+.gift canvas { display: block; width: 100%; height: 100%; }
