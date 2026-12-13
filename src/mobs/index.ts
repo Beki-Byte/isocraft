@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import Terrain, { BlockType } from '../terrain'
+import Terrain from '../terrain'
 import { createModel, MobKind, MobModel, SIZE } from './models'
 import { isMobile } from '../utils'
 import {
@@ -69,27 +69,7 @@ export default class Mobs {
 
   // ---------- world queries ----------
   /** is the block cell (x, y, z) solid? (leaves, water and torches are not) */
-  solid = (x: number, y: number, z: number) => {
-    const noise = this.terrain.noise
-    let removed = false
-    for (const b of this.terrain.column(x, z)) {
-      if (b.y !== y) continue
-      if (b.placed) {
-        return !(
-          b.type === BlockType.water ||
-          b.type === BlockType.torch ||
-          b.type === BlockType.leaf ||
-          b.type === BlockType.spruceLeaves
-        )
-      }
-      removed = true
-    }
-    if (removed) return false
-    const s = surfaceY(noise, x, z)
-    if (y <= s) return true
-    const f = featureAt(noise, x, z)
-    return !!f && y <= s + f.height
-  }
+  solid = (x: number, y: number, z: number) => this.terrain.solidAt(x, y, z)
 
   /** top of the ground under (x, z), searching down from y */
   groundBelow = (x: number, y: number, z: number) => {

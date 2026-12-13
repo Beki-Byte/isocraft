@@ -760,9 +760,42 @@ export default class Control {
       // dev mode
       this.player.mode === Mode.flying
     ) {
+      // like the original game: flying doesn't go through blocks
+      const p = this.camera.position
+      const inBlock = () => {
+        const x = Math.round(p.x)
+        const z = Math.round(p.z)
+        // head, middle and feet of the body (eyes are 1.8 above the feet)
+        return (
+          this.terrain.solidAt(x, Math.round(p.y), z) ||
+          this.terrain.solidAt(x, Math.round(p.y - 0.9), z) ||
+          this.terrain.solidAt(x, Math.round(p.y - 1.7), z)
+        )
+      }
+      const before = p.clone()
+      const wasInside = inBlock()
       this.control.moveForward(this.velocity.x * delta)
       this.control.moveRight(this.velocity.z * delta)
-      this.camera.position.y += this.velocity.y * delta
+      if (!wasInside && inBlock()) {
+        // try sliding along the wall: x only, then z only
+        const moved = p.clone()
+        p.set(moved.x, before.y, before.z)
+        if (inBlock()) {
+          p.set(before.x, before.y, moved.z)
+          if (inBlock()) p.copy(before)
+        }
+      }
+      // up and down: never sink into the ground (even when stuck in a block)
+      const y = p.y
+      const dy = this.velocity.y * delta
+      p.y += dy
+      const x = Math.round(p.x)
+      const z = Math.round(p.z)
+      if (dy < 0 && this.terrain.solidAt(x, Math.round(p.y - 1.7), z)) {
+        p.y = Math.max(y, Math.round(p.y - 1.7) + 0.5 + 1.8)
+      } else if (dy > 0 && !wasInside && inBlock()) {
+        p.y = y
+      }
     } else {
       // normal mode
       this.collideCheckAll(

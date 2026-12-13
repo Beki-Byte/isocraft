@@ -6,7 +6,7 @@ import Noise from './noise'
 
 import Generate from './worker/generate?worker'
 import { geometryFor } from './mesh/geometry'
-import { surfaceY, undergroundType } from '../world/terrain-shape'
+import { featureAt, surfaceY, undergroundType } from '../world/terrain-shape'
 import { isMobile } from '../utils'
 
 import { BlockType } from './block-type'
@@ -281,6 +281,28 @@ export default class Terrain {
       list.push(b)
     }
     return this.columns.get(`${x}_${z}`) ?? []
+  }
+
+  /** is the block cell (x, y, z) solid? (leaves, water and torches are not) */
+  solidAt = (x: number, y: number, z: number) => {
+    let removed = false
+    for (const b of this.column(x, z)) {
+      if (b.y !== y) continue
+      if (b.placed) {
+        return !(
+          b.type === BlockType.water ||
+          b.type === BlockType.torch ||
+          b.type === BlockType.leaf ||
+          b.type === BlockType.spruceLeaves
+        )
+      }
+      removed = true
+    }
+    if (removed) return false
+    const s = surfaceY(this.noise, x, z)
+    if (y <= s) return true
+    const f = featureAt(this.noise, x, z)
+    return !!f && y <= s + f.height
   }
 
   /** a custom entry exists at this position (placed or removed) */
