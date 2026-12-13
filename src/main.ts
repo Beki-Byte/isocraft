@@ -19,6 +19,8 @@ import Sky from './world/sky'
 import Health from './game/health'
 import Mobs from './mobs'
 import Hand from './ui/hand'
+import PlayerView from './player/view'
+import OutfitScreen from './ui/outfits'
 import { Cracks } from './game/mining'
 import { damageOf, toolOf } from './game/items'
 import Fireworks from './world/fireworks'
@@ -60,11 +62,22 @@ const health = new Health()
 health.peaceful = () => settings.peaceful
 stereo.eyes.forEach(eye => health.addBar(eye))
 const mobs = new Mobs(scene, terrain)
-control.onAttack = aim => state.playing && mobs.attack(camera, aim, damageOf(control.holdingBlock))
+// the figure, seen from behind or in front (normal mode only)
+const playerView = new PlayerView(scene, camera, terrain)
+const aimingFromBehind = () => state.mode === 'normal' && playerView.mode === 'back' && playerView.distance > 0
+control.aimCamera = () => (aimingFromBehind() ? playerView.viewCamera : camera)
+const outfitScreen = new OutfitScreen(playerView)
+document.querySelector('#outfit-open')!.addEventListener('click', outfitScreen.show)
+control.extraReach = () => (aimingFromBehind() ? playerView.distance : 0)
+control.onAttack = aim =>
+  state.playing && mobs.attack(control.aimCamera(), aim, damageOf(control.holdingBlock), control.extraReach())
 control.heldTool = () => toolOf(control.holdingBlock)
 const hand = new Hand(scene, camera, terrain)
 control.cracks = new Cracks(scene)
-control.onSwing = hand.swing
+control.onSwing = () => {
+  hand.swing()
+  playerView.swing()
+}
 
 // birthday: line on the start screen and fireworks over the cake, only today
 const now0 = new Date()
@@ -243,6 +256,15 @@ const toggleInventory = () =>
 
 inventory.onCloseRequest = closeInventory
 ui.joystick.onInventory = openInventory
+
+// view switch: touch button and F5 (like in the original game)
+ui.joystick.onView = () => playerView.nextView()
+document.addEventListener('keydown', e => {
+  if (e.key === 'F5') {
+    e.preventDefault()
+    if (state.playing && state.mode === 'normal') playerView.nextView()
+  }
+})
 
 // PC: E = inventory, Esc = menu
 document.addEventListener('keydown', e => {
@@ -617,7 +639,15 @@ let lastFrame = performance.now()
   if (state.playing) gameplay(dt)
   audio.sync(state.playing && !state.dead)
   fireworks.update(dt)
-  hand.update(dt, control.holdingBlock, state.playing && !state.dead && !state.inventoryOpen, state.mode === 'vr')
+  const showFigure = !onStartScreen() && state.mode === 'normal' && !state.dead
+  const viewCamera = playerView.update(dt, showFigure, control.holdingBlock)
+  document.body.classList.toggle('view-front', showFigure && playerView.mode === 'front')
+  hand.update(
+    dt,
+    control.holdingBlock,
+    state.playing && !state.dead && !state.inventoryOpen && (state.mode === 'vr' || !playerView.thirdPerson),
+    state.mode === 'vr'
+  )
   ui.update()
   updateBlockLabel()
   hotbar.update()
@@ -626,9 +656,9 @@ let lastFrame = performance.now()
   if (state.playing && state.mode === 'vr') {
     stereo.render(renderer, scene, camera)
   } else {
-    renderer.render(scene, camera)
+    renderer.render(scene, viewCamera)
   }
 })()
 
 // handy for debugging in the browser console
-;(window as any).game = { camera, control, terrain, gamepad, gyro, state, shape, sky, health, mobs }
+;(window as any).game = { camera, control, terrain, gamepad, gyro, state, shape, sky, health, mobs, playerView }

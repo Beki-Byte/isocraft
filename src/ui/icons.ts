@@ -176,6 +176,26 @@ const CHAIR: Art = [
   '................'
 ]
 
+/** camera: switch the view (from behind / in front / own eyes) */
+const CAMERA: Art = [
+  '................',
+  '................',
+  '....kkkk........',
+  '...kggggk.......',
+  '.kkkkkkkkkkkkk..',
+  '.kssssssssssssk.',
+  '.kssskkkkkssssk.',
+  '.ksskwwwwwkssskk',
+  '.ksskwkkkwksssk.',
+  '.ksskwkkkwksssk.',
+  '.ksskwwwwwksssk.',
+  '.ksssskkkkssssk.',
+  '.kssssssssssssk.',
+  '.kkkkkkkkkkkkkk.',
+  '................',
+  '................'
+]
+
 const url = (c: HTMLCanvasElement) => c.toDataURL()
 
 export const ICONS = {
@@ -186,7 +206,8 @@ export const ICONS = {
   feather: url(draw(FEATHER)),
   close: url(draw(CROSS)),
   table: url(draw(TABLE, WOOD)),
-  chair: url(draw(CHAIR, WOOD))
+  chair: url(draw(CHAIR, WOOD)),
+  camera: url(draw(CAMERA))
 }
 
 /** stone texture with cracks (the "break" button) */

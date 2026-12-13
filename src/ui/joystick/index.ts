@@ -38,6 +38,8 @@ export default class Joystick {
   onSelectBlock: (delta: number) => void = () => {}
   /** set from main.ts: open the inventory */
   onInventory: () => void = () => {}
+  /** set from main.ts: next view */
+  onView: () => void = () => {}
 
   // joystick state
   stickId: number | null = null
@@ -221,6 +223,9 @@ export default class Joystick {
     // inventory
     this.button('touch-inv', () => this.onInventory())
 
+    // view: behind the figure / in front / own eyes
+    this.button('touch-view', () => this.onView())
+
     // fly toggle
     const fly = this.button('touch-fly', () => {
       this.control.setMovementHandler(keyEvent('q'))
@@ -343,6 +348,7 @@ export default class Joystick {
     this.setIcon('touch-fly', ICONS.feather)
     this.setIcon('touch-jump', ICONS.up)
     this.setIcon('touch-down', ICONS.down)
+    this.setIcon('touch-view', ICONS.camera)
     crackedStone(stoneTexture).then(url => this.setIcon('touch-break', url))
     this.initStick()
     this.initButtons()

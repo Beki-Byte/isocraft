@@ -46,6 +46,8 @@ export default class Control {
     this.control = new PointerLockControls(camera, document.body)
     // the block outline follows the finger while breaking
     terrain.highlight.aim = this.aim
+    terrain.highlight.aimCamera = () => this.aimCamera()
+    terrain.highlight.extraReach = () => this.extraReach()
 
     // walk in the direction the head looks (heading of the view), also when
     // the head is tilted sideways in VR (the original used the camera's
@@ -314,6 +316,10 @@ export default class Control {
    * aims at the finger
    */
   aim = new THREE.Vector2()
+  /** set from main.ts: the camera aiming starts from (view from behind) */
+  aimCamera: () => THREE.PerspectiveCamera = () => this.camera
+  /** set from main.ts: how far that camera is behind the eyes */
+  extraReach: () => number = () => 0
 
   // breaking is held: mouse, touch, break button or Joy-Con
   breaking = false
@@ -400,7 +406,8 @@ export default class Control {
     }
     this.onSwing()
     // let p1 = performance.now()
-    this.raycaster.setFromCamera(this.aim, this.camera)
+    this.raycaster.setFromCamera(this.aim, this.aimCamera())
+    this.raycaster.far = 8 + this.extraReach()
     const block = this.raycaster.intersectObjects(this.terrain.solidBlocks)[0]
     const matrix = new THREE.Matrix4()
 

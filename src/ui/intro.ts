@@ -312,6 +312,7 @@ export default class Intro {
           ${row(icon(ICONS.next), 'Nächster Block')}
           ${row(icon(ICONS.backpack), 'Inventar')}
           ${row(icon(ICONS.feather), 'Fliegen an/aus')}
+          ${row(icon(ICONS.camera), 'Ansicht wechseln')}
         </div>
         <div>
           <h3>PC</h3>
@@ -323,6 +324,7 @@ export default class Intro {
           ${row('<b class="key">1-9</b>', 'Block wählen')}
           ${row('<b class="key">E</b>', 'Inventar')}
           ${row('<b class="key">Q</b>', 'Fliegen an/aus')}
+          ${row('<b class="key">F5</b>', 'Ansicht wechseln')}
           ${row('<b class="key">Esc</b>', 'Menü')}
         </div>
       </div>`

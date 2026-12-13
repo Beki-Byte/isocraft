@@ -25,6 +25,8 @@ export default class BlockHighlight {
   terrain: Terrain
   raycaster: THREE.Raycaster
   block: THREE.Intersection | null = null
+  aimCamera: () => THREE.PerspectiveCamera = () => this.camera
+  extraReach: () => number = () => 0
   /** center of the block that is aimed at, or null */
   target: THREE.Vector3 | null = null
   /** screen point that is aimed at (shared with Control) */
@@ -95,7 +97,8 @@ export default class BlockHighlight {
     }
 
     // highlight new block
-    this.raycaster.setFromCamera(this.aim, this.camera)
+    this.raycaster.setFromCamera(this.aim, this.aimCamera())
+    this.raycaster.far = 8 + this.extraReach()
     this.block = this.raycaster.intersectObject(this.instanceMesh)[0]
     this.target = null
     if (

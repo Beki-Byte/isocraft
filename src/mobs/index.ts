@@ -169,12 +169,12 @@ export default class Mobs {
 
   // ---------- fighting ----------
   /** hit the mob in the crosshair; true if one was hit */
-  attack = (camera: THREE.PerspectiveCamera, aim = new THREE.Vector2(), damage = 1) => {
+  attack = (camera: THREE.PerspectiveCamera, aim = new THREE.Vector2(), damage = 1, extraReach = 0) => {
     camera.updateMatrixWorld()
     aimRay.setFromCamera(aim, camera)
     ray.copy(aimRay.ray)
     let best: Mob | null = null
-    let bestDist = 4
+    let bestDist = 4 + extraReach
     for (const mob of this.list) {
       if (mob.dying) continue
       const [w, h] = SIZE[mob.kind]
