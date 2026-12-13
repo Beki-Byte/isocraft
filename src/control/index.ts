@@ -10,6 +10,7 @@ import { isMobile } from '../utils'
 import { loadHotbar } from '../terrain/catalog'
 import { featureAt, surfaceY, waterAt, SEA_LEVEL } from '../world/terrain-shape'
 import { isFullCube } from '../terrain/mesh/geometry'
+import { breakTime, Cracks, Material, ToolKind } from '../game/mining'
 
 /** blocks with a front side that faces the player when placed */
 const FACING = [
@@ -317,15 +318,76 @@ export default class Control {
   breaking = false
   breakRepeat = 0
 
+  // breaking takes time (depends on block and tool), cracks grow meanwhile
+  mineProgress = 0
+  mineKey = ''
+  mineSwing = 0
+  /** a finished break may remove the block (otherwise left click only hits) */
+  private removeNow = false
+  /** set from main.ts */
+  cracks?: Cracks
+  /** set from main.ts: the tool in the hand, null = hand or a block */
+  heldTool: () => { kind: ToolKind; material: Material } | null = () => null
+
   beginBreak = () => {
     if (this.breaking) return
     this.breaking = true
-    this.breakRepeat = 0.333
+    this.breakRepeat = 0.45
+    this.mineSwing = 0.25
+    // a first hit for animals and monsters
     this.mousedownHandler({ button: 0, preventDefault: () => {} } as MouseEvent, true)
   }
 
   endBreak = () => {
     this.breaking = false
+    this.cancelBreak()
+  }
+
+  /** forget the progress (the finger was only a tap after all) */
+  cancelBreak = () => {
+    this.mineProgress = 0
+    this.mineKey = ''
+    this.cracks?.show(null, 0)
+  }
+
+  private updateMining = (delta: number) => {
+    if (!this.breaking) return
+    // keep hitting animals and monsters while held
+    this.breakRepeat -= delta
+    if (this.breakRepeat <= 0) {
+      this.breakRepeat = 0.45
+      if (this.onAttack(this.aim)) {
+        this.onSwing()
+        this.cancelBreak()
+        return
+      }
+    }
+    const target = this.terrain.highlight.target
+    const type = target ? this.terrain.blockTypeAt(target.x, target.y, target.z) : null
+    if (!target || type === null) {
+      this.cancelBreak()
+      return
+    }
+    const key = `${target.x},${target.y},${target.z}`
+    if (key !== this.mineKey) {
+      this.mineKey = key
+      this.mineProgress = 0
+    }
+    this.mineSwing -= delta
+    if (this.mineSwing <= 0) {
+      this.mineSwing = 0.25
+      this.onSwing()
+    }
+    const time = breakTime(type, this.heldTool())
+    this.mineProgress += isFinite(time) ? delta / Math.max(time, 0.05) : 0
+    if (this.mineProgress >= 1) {
+      this.removeNow = true
+      this.mousedownHandler({ button: 0, preventDefault: () => {} } as MouseEvent, true)
+      this.removeNow = false
+      this.cancelBreak()
+    } else {
+      this.cracks?.show(target, this.mineProgress)
+    }
   }
 
   mousedownHandler = (e: MouseEvent, internal = false) => {
@@ -346,7 +408,10 @@ export default class Control {
       case 0:
         {
           // hitting an animal or monster comes first
-          if (this.onAttack(this.aim)) break
+          if (!this.removeNow) {
+            this.onAttack(this.aim)
+            break
+          }
 
           if (block && block.object instanceof THREE.InstancedMesh) {
             // calculate position
@@ -786,14 +851,7 @@ export default class Control {
     // a huge step would let the player fall through the ground
     const delta = Math.min((this.p1 - this.p2) / 1000, 0.05)
 
-    // holding "break": hit again every third of a second
-    if (this.breaking) {
-      this.breakRepeat -= delta
-      if (this.breakRepeat <= 0) {
-        this.breakRepeat = 0.333
-        this.mousedownHandler({ button: 0, preventDefault: () => {} } as MouseEvent, true)
-      }
-    }
+    this.updateMining(delta)
     if (
       // dev mode
       this.player.mode === Mode.flying

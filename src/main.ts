@@ -19,6 +19,7 @@ import Sky from './world/sky'
 import Health from './game/health'
 import Mobs from './mobs'
 import Hand from './ui/hand'
+import { Cracks } from './game/mining'
 import Fireworks from './world/fireworks'
 import { blockInfo, saveHotbar, loadIsoIcons } from './terrain/catalog'
 import { isMobile } from './utils'
@@ -60,6 +61,7 @@ stereo.eyes.forEach(eye => health.addBar(eye))
 const mobs = new Mobs(scene, terrain)
 control.onAttack = aim => state.playing && mobs.attack(camera, aim)
 const hand = new Hand(scene, camera, terrain)
+control.cracks = new Cracks(scene)
 control.onSwing = hand.swing
 
 // birthday: line on the start screen and fireworks over the cake, only today

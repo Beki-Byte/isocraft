@@ -256,6 +256,7 @@ export default class Joystick {
   startX = 0
   startY = 0
   holdTimer = 0
+  downStamp = 0
 
   /** finger position as aim point (-1..1) */
   private aimAt = (x: number, y: number) => {
@@ -274,6 +275,7 @@ export default class Joystick {
       this.lookX = this.startX = e.clientX
       this.lookY = this.startY = e.clientY
       this.lookState = 'touch'
+      this.downStamp = e.timeStamp
       clearTimeout(this.holdTimer)
       this.holdTimer = window.setTimeout(() => {
         if (this.lookState !== 'touch' || !touchActive()) return
@@ -311,6 +313,14 @@ export default class Joystick {
       if (e.pointerId !== this.lookId) return
       this.lookId = null
       clearTimeout(this.holdTimer)
+      // on a slow phone the timer can fire before the finger-up event is
+      // handled: the event's own time says whether it was really a tap
+      const tap = e.type === 'pointerup' && e.timeStamp - this.downStamp < 300
+      if (this.lookState === 'break' && tap) {
+        this.control.endBreak()
+        this.control.cancelBreak()
+        this.lookState = 'touch'
+      }
       if (this.lookState === 'touch' && e.type === 'pointerup' && touchActive()) {
         // short tap: build at the finger
         this.aimAt(e.clientX, e.clientY)
