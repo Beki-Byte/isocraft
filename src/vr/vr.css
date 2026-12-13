@@ -574,3 +574,93 @@ body.vr.playing .fps { display: none; }
   .intro-cols h3 { margin-bottom: 2px; }
   .intro-buttons .button { padding: 6px; }
 }
+
+/* ---------- hearts, damage, death, sleep ---------- */
+.hearts {
+  display: none;
+  position: fixed;
+  left: 50%;
+  bottom: 66px;
+  transform: translateX(-100%);
+  z-index: 6;
+  gap: 1px;
+  pointer-events: none;
+}
+body.playing:not(.vr) .hearts { display: flex; }
+.hearts img,
+.vr-hearts img {
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+}
+.hearts.low img,
+.vr-hearts.low img { animation: heart-shake 0.25s steps(2) infinite; }
+@keyframes heart-shake {
+  from { transform: translateY(0); }
+  to { transform: translateY(-2px); }
+}
+@media (max-width: 900px) {
+  .hearts { bottom: 50px; }
+  .hearts img { width: 16px; height: 16px; }
+}
+.vr-hearts {
+  position: absolute;
+  top: 22vh;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1px;
+}
+.vr-hearts img { width: 12px; height: 12px; }
+/* the block name sits a little lower, under the hearts */
+.vr-label { top: 26vh; }
+
+.hurt-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(160, 0, 0, 0) 40%, rgba(170, 0, 0, 0.55) 100%);
+  opacity: 0;
+}
+.hurt-overlay.show { animation: hurt 0.45s ease-out; }
+@keyframes hurt {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+body.dead .hurt-overlay { opacity: 1; background: rgba(140, 0, 0, 0.45); animation: none; }
+
+.death {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4vh;
+  background: rgba(120, 0, 0, 0.35);
+}
+.death.hidden { display: none; }
+.death h1 {
+  margin: 0;
+  font-family: Minecraft, sans-serif;
+  font-weight: normal;
+  font-size: clamp(1.8rem, 6vw, 3.5rem);
+  color: #fff;
+  text-shadow: 3px 3px 0 #3f3f3f;
+}
+.death .button { width: min(400px, 80vw); }
+body.dead .touch-controls,
+body.dead .pause-btn { display: none !important; }
+
+.sleep-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 7;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s;
+}
+.sleep-fade.show { opacity: 1; }

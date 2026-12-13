@@ -177,7 +177,7 @@ export default class UI {
     // play / pause handler
     document.addEventListener('pointerlockchange', () => {
       // the inventory releases the mouse but must not open the pause menu
-      if (!document.pointerLockElement && state.inventoryOpen) return
+      if (!document.pointerLockElement && (state.inventoryOpen || state.dead)) return
       if (document.pointerLockElement) {
         this.onPlay()
       } else {

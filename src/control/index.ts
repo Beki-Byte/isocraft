@@ -296,6 +296,9 @@ export default class Control {
   /** feet in a lake */
   inWater = false
 
+  /** set from main.ts: left click; true = an animal / monster was hit */
+  onAttack: () => boolean = () => false
+
   /** set from main.ts: right click on a block; true = handled, don't build */
   onUseBlock: (type: BlockType, position: THREE.Vector3) => boolean = () => false
 
@@ -310,6 +313,9 @@ export default class Control {
       // left click to remove block
       case 0:
         {
+          // hitting an animal or monster comes first
+          if (this.onAttack()) break
+
           if (block && block.object instanceof THREE.InstancedMesh) {
             // calculate position
             block.object.getMatrixAt(block.instanceId!, matrix)

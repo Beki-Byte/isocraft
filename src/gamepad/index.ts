@@ -117,6 +117,12 @@ export default class GamepadInput {
       return
     }
 
+    // dead: the death screen handles the buttons
+    if (state.dead) {
+      this.held = { ...down }
+      return
+    }
+
     // in the menu: only the menu button (resume) is used
     if (!state.playing) {
       if (rising('menu')) this.callbacks.resume()

@@ -15,9 +15,13 @@ import { state, setMode, setInventoryOpen } from './state'
 import Hotbar from './ui/hotbar'
 import Inventory from './ui/inventory'
 import Intro from './ui/intro'
+import Sky from './world/sky'
+import Health from './game/health'
+import Mobs from './mobs'
 import { blockInfo, saveHotbar, loadIsoIcons } from './terrain/catalog'
 import { isMobile } from './utils'
 import { buildBirthday, SpawnInfo } from './world/birthday'
+import { getPads, isPressed } from './gamepad/bindings'
 import * as shape from './world/terrain-shape'
 const { surfaceY } = shape
 
@@ -46,8 +50,18 @@ document.body.classList.toggle('mobile', isMobile)
 const stereo = new StereoView()
 const gyro = new Gyro()
 
+// ---------- day / night, hearts, animals and monsters ----------
+const sky = new Sky(scene, camera, terrain.cloud)
+const health = new Health()
+health.peaceful = () => settings.peaceful
+stereo.eyes.forEach(eye => health.addBar(eye))
+const mobs = new Mobs(scene, terrain)
+control.onAttack = () => state.playing && mobs.attack(camera)
+
 // ---------- world: prepared behind the start menu ----------
 let spawn: SpawnInfo
+/** last bed slept in (respawn point), null = at the cake */
+let bed: THREE.Vector3 | null = null
 
 /** load the world around (x, z) right away (not only on the next chunk change) */
 const generateAround = (x: number, z: number) => {
@@ -57,6 +71,13 @@ const generateAround = (x: number, z: number) => {
 }
 
 const prepareWorld = () => {
+  bed = null
+  sky.time = 0.03
+  health.reset()
+  state.dead = false
+  document.body.classList.remove('dead')
+  document.querySelector('.death')?.classList.add('hidden')
+  mobs.clearAll()
   const n = terrain.noise
   n.seed = Math.random()
   n.stoneSeed = Math.random()
@@ -72,7 +93,14 @@ const prepareWorld = () => {
 const saveSpawn = () => {
   localStorage.setItem(
     'spawn',
-    JSON.stringify({ x: spawn.x, z: spawn.z, look: spawn.look.toArray(), orbit: spawn.orbit.toArray() })
+    JSON.stringify({
+      x: spawn.x,
+      z: spawn.z,
+      look: spawn.look.toArray(),
+      orbit: spawn.orbit.toArray(),
+      bed: bed?.toArray() ?? null,
+      time: sky.time
+    })
   )
 }
 
@@ -86,6 +114,8 @@ const loadSpawn = () => {
         look: new THREE.Vector3().fromArray(s.look),
         orbit: new THREE.Vector3().fromArray(s.orbit)
       }
+      bed = Array.isArray(s.bed) ? new THREE.Vector3().fromArray(s.bed) : null
+      if (typeof s.time === 'number') sky.time = s.time
     }
   } catch {}
 }
@@ -104,6 +134,8 @@ ui.onNewGame = () => {
 }
 ui.onSaveGame = saveSpawn
 ui.onLoadGame = () => {
+  mobs.clearAll()
+  health.reset()
   loadSpawn()
   generateAround(camera.position.x, camera.position.z)
 }
@@ -371,6 +403,7 @@ peacefulButton.addEventListener('click', () => {
   settings.peaceful = !settings.peaceful
   saveSettings()
   peacefulLabel()
+  if (settings.peaceful) mobs.clearHostile()
 })
 
 // FPS counter (for checking the speed on the phone)
@@ -397,6 +430,103 @@ if (today.getFullYear() === 2026 && today.getMonth() === 11 && today.getDate() =
 ;(document.querySelector('#distance-input') as HTMLInputElement).value = String(terrain.distance)
 document.querySelector('#distance')!.textContent = `Sichtweite: ${terrain.distance}`
 
+// ---------- dying, respawning, sleeping ----------
+const deathScreen = document.querySelector('.death') as HTMLDivElement
+const sleepFade = document.querySelector('.sleep-fade') as HTMLDivElement
+
+const respawn = () => {
+  state.dead = false
+  deathScreen.classList.add('hidden')
+  document.body.classList.remove('dead')
+  health.reset()
+  if (bed) {
+    camera.position.set(bed.x, mobs.groundBelow(bed.x, bed.y + 3, bed.z) + 1.8 + 0.05, bed.z)
+  } else {
+    placeAtSpawn()
+  }
+  control.velocity.set(0, 0, 0)
+  generateAround(camera.position.x, camera.position.z)
+  // desktop: catch the mouse again
+  if (!isMobile && state.mode === 'normal') control.control.lock()
+}
+document.querySelector('#respawn')!.addEventListener('click', respawn)
+
+health.onDeath = () => {
+  state.dead = true
+  document.body.classList.add('dead')
+  gamepad.releaseAll()
+  ui.joystick.releaseAll()
+  control.velocity.set(0, 0, 0)
+  if (state.mode === 'vr') {
+    // no reading in the headset: come back by itself
+    setTimeout(respawn, 3000)
+  } else {
+    deathScreen.classList.remove('hidden')
+    if (document.pointerLockElement) control.control.unlock()
+  }
+}
+
+let sleeping = false
+const sleep = () => {
+  if (sleeping) return
+  sleeping = true
+  sleepFade.classList.add('show')
+  setTimeout(() => {
+    sky.morning()
+    mobs.clearHostile()
+    sleepFade.classList.remove('show')
+    sleeping = false
+  }, 1600)
+}
+
+// right click on a bed: it becomes the respawn point, at night you sleep
+control.onUseBlock = (type, position) => {
+  if (type !== BlockType.bed) return false
+  bed = position.clone()
+  if (sky.isNight) sleep()
+  return true
+}
+
+// any Joy-Con button on the death screen
+let padHeld = true
+const padAnyPressed = () => getPads().some(p => p.buttons.some(isPressed))
+
+let lavaTimer = 0
+const lavaAt = (x: number, y: number, z: number) =>
+  terrain.column(x, z).some(b => b.placed && b.y === y && b.type === BlockType.lava)
+
+const gameplay = (dt: number) => {
+  if (state.dead) {
+    const pressed = padAnyPressed()
+    if (pressed && !padHeld && state.mode === 'normal') respawn()
+    padHeld = pressed
+    return
+  }
+  padHeld = true
+  mobs.update(dt, camera.position, sky.isNight, settings.peaceful, d => health.damage(d))
+  health.update(dt)
+
+  // standing in or on lava burns
+  const x = Math.round(camera.position.x)
+  const z = Math.round(camera.position.z)
+  const feet = camera.position.y - player.body.height
+  if (lavaAt(x, Math.round(feet - 0.5), z) || lavaAt(x, Math.round(feet + 0.3), z)) {
+    lavaTimer -= dt
+    if (lavaTimer <= 0) {
+      lavaTimer = 0.5
+      health.damage(2)
+    }
+  } else {
+    lavaTimer = 0
+  }
+
+  // fell out of the world
+  if (camera.position.y < -30) {
+    if (settings.peaceful) respawn()
+    else health.damage(999)
+  }
+}
+
 // ---------- animation ----------
 let lastFrame = performance.now()
 ;(function animate() {
@@ -408,7 +538,7 @@ let lastFrame = performance.now()
   gamepad.update()
   if (state.playing && state.mode === 'vr') gyro.update(camera)
 
-  if (state.playing) {
+  if (state.playing && !state.dead) {
     control.update()
   } else {
     // keep the physics clock running, so resuming doesn't jump
@@ -419,6 +549,13 @@ let lastFrame = performance.now()
   } else {
     terrain.update()
   }
+
+  const cx = Math.round(camera.position.x)
+  const cz = Math.round(camera.position.z)
+  const underwater = camera.position.y < shape.SEA_LEVEL + 0.45 && shape.waterAt(terrain.noise, cx, cz)
+  sky.fogFar = terrain.distance * 24 + 24
+  sky.update(dt, state.playing, underwater)
+  if (state.playing) gameplay(dt)
   ui.update()
   updateBlockLabel()
   hotbar.update()
@@ -432,4 +569,4 @@ let lastFrame = performance.now()
 })()
 
 // handy for debugging in the browser console
-;(window as any).game = { camera, control, terrain, gamepad, gyro, state, shape }
+;(window as any).game = { camera, control, terrain, gamepad, gyro, state, shape, sky, health, mobs }

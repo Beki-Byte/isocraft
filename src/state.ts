@@ -4,7 +4,9 @@
 export const state = {
   mode: 'normal' as 'normal' | 'vr',
   playing: false,
-  inventoryOpen: false
+  inventoryOpen: false,
+  /** the player died and waits to come back */
+  dead: false
 }
 
 export const setInventoryOpen = (open: boolean) => {

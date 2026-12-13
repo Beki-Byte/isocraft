@@ -10,7 +10,7 @@ import stoneTexture from '../../static/textures/block/stone.png'
 
 // touch input only while playing in normal mode (not in menus, not in VR)
 const touchActive = () =>
-  state.playing && state.mode === 'normal' && !state.inventoryOpen
+  state.playing && state.mode === 'normal' && !state.inventoryOpen && !state.dead
 
 const keyEvent = (key: string) => ({ key } as KeyboardEvent)
 const clickEvent = (button: number) =>
