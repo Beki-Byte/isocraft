@@ -91,6 +91,7 @@ export default class GamepadInput {
       if (this.held[action]) this.control.resetMovementHandler(keyEvent(key))
     }
     if (this.held.jump) this.control.resetMovementHandler(keyEvent(' '))
+    if (this.held.down) this.control.resetMovementHandler(keyEvent('Shift'))
     this.syncHeld()
   }
 
@@ -162,6 +163,13 @@ export default class GamepadInput {
       this.control.setMovementHandler(keyEvent(' '))
     } else if (!down.jump && this.held.jump) {
       this.control.resetMovementHandler(keyEvent(' '))
+    }
+
+    // down while flying, sneaking while walking (like Shift)
+    if (down.down && !this.held.down) {
+      this.control.setMovementHandler(keyEvent('Shift'))
+    } else if (!down.down && this.held.down) {
+      this.control.resetMovementHandler(keyEvent('Shift'))
     }
 
     // break block, repeats while held

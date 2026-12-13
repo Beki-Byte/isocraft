@@ -38,7 +38,8 @@ const NAMES: Record<Action, string> = {
   lookUp: 'Umschauen',
   lookDown: 'Umschauen',
   gyro: 'Kopfbewegung an/aus',
-  fly: 'Fliegen an/aus'
+  fly: 'Fliegen an/aus',
+  down: 'Runter / Schleichen'
 }
 
 interface Part {

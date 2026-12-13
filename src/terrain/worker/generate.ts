@@ -191,6 +191,11 @@ onmessage = (
   }
 
   const arrays = blocks.map(block => block.instanceMatrix.array)
-  postMessage({ idMap, arrays, blocksCount })
+  // hand the buffers over instead of copying them (faster on phones);
+  // the next run makes new ones anyway
+  ;(self as any).postMessage(
+    { idMap, arrays, blocksCount },
+    arrays.map(a => (a as Float32Array).buffer)
+  )
   // console.log(performance.now() - p1)
 }

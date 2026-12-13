@@ -28,7 +28,6 @@ export default class Terrain {
         blocksCount: number[]
       }>
     ) => {
-      this.resetBlocks()
       this.idMap = msg.data.idMap
       this.blocksCount = msg.data.blocksCount
 

@@ -59,7 +59,7 @@ const mobs = new Mobs(scene, terrain)
 control.onAttack = () => state.playing && mobs.attack(camera)
 
 // ---------- world: prepared behind the start menu ----------
-let spawn: SpawnInfo
+let spawn!: SpawnInfo
 /** last bed slept in (respawn point), null = at the cake */
 let bed: THREE.Vector3 | null = null
 
@@ -528,6 +528,7 @@ const gameplay = (dt: number) => {
 }
 
 // ---------- animation ----------
+const loadButton = document.querySelector('#save') as HTMLButtonElement
 let lastFrame = performance.now()
 ;(function animate() {
   requestAnimationFrame(animate)
@@ -546,6 +547,10 @@ let lastFrame = performance.now()
   }
   if (onStartScreen()) {
     orbitCamera(dt)
+    // a few animals walk around the name behind the menu
+    mobs.update(dt, spawn.orbit, false, true, () => {})
+    // "Spiel laden" only when there is a saved game
+    loadButton.classList.toggle('hidden', loadButton.innerHTML === 'Spiel laden' && !localStorage.getItem('seed'))
   } else {
     terrain.update()
   }
