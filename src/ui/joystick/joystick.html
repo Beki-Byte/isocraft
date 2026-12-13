@@ -4,13 +4,13 @@
   </div>
 
   <div class="touch-right">
-    <button id="touch-inv" class="touch-btn inv" aria-label="Inventar">🎒</button>
-    <button id="touch-next" class="touch-btn next" aria-label="Block wechseln">🔄</button>
-    <button id="touch-fly" class="touch-btn fly small" aria-label="Fliegen">✈️</button>
-    <button id="touch-place" class="touch-btn place" aria-label="Bauen">🧱</button>
-    <button id="touch-break" class="touch-btn break" aria-label="Abbauen">⛏️</button>
-    <button id="touch-down" class="touch-btn down hidden" aria-label="Runter">⬇</button>
-    <button id="touch-jump" class="touch-btn jump" aria-label="Springen">⬆</button>
+    <button id="touch-inv" class="touch-btn inv" aria-label="Inventar"><img alt="" /></button>
+    <button id="touch-next" class="touch-btn next" aria-label="Block wechseln"><img alt="" /></button>
+    <button id="touch-fly" class="touch-btn fly small" aria-label="Fliegen"><img alt="" /></button>
+    <button id="touch-place" class="touch-btn place" aria-label="Bauen"><img alt="" /></button>
+    <button id="touch-break" class="touch-btn break" aria-label="Abbauen"><img alt="" /></button>
+    <button id="touch-down" class="touch-btn down hidden" aria-label="Runter"><img alt="" /></button>
+    <button id="touch-jump" class="touch-btn jump" aria-label="Springen"><img alt="" /></button>
   </div>
 </div>
 
@@ -19,23 +19,26 @@
     position: fixed;
     left: max(24px, env(safe-area-inset-left));
     bottom: 24px;
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    background: hsla(0, 0%, 100%, 0.15);
-    border: 3px solid hsla(0, 0%, 100%, 0.5);
+    width: 136px;
+    height: 136px;
+    background: rgba(0, 0, 0, 0.28);
+    border: 3px solid rgba(255, 255, 255, 0.45);
+    box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.35);
     touch-action: none;
   }
   .stick-knob {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 64px;
-    height: 64px;
-    margin: -32px 0 0 -32px;
-    border-radius: 50%;
-    background: hsla(0, 0%, 100%, 0.6);
-    border: 2px solid white;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    background: rgba(198, 198, 198, 0.85);
+    border-top: 3px solid #fff;
+    border-left: 3px solid #fff;
+    border-right: 3px solid #555;
+    border-bottom: 3px solid #555;
+    box-sizing: border-box;
     pointer-events: none;
   }
   .touch-right {
@@ -45,33 +48,38 @@
     display: grid;
     grid-template-columns: repeat(3, 64px);
     grid-template-rows: repeat(3, 64px);
-    gap: 10px;
+    gap: 8px;
   }
   .touch-btn {
     width: 64px;
     height: 64px;
-    padding: 0;
-    font-size: 30px;
-    line-height: 60px;
-    color: white;
-    background: hsla(0, 0%, 11%, 0.45);
-    border: 2px solid hsla(0, 0%, 100%, 0.6);
-    border-radius: 14px;
+    padding: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 3px solid rgba(255, 255, 255, 0.45);
+    box-sizing: border-box;
     touch-action: none;
   }
+  .touch-btn img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+  }
   .touch-btn.active {
-    background: hsla(105, 90%, 27%, 0.8);
+    background: rgba(255, 255, 255, 0.35);
+    border-color: #fff;
   }
   .touch-btn.small {
     width: 48px;
     height: 48px;
-    font-size: 22px;
-    line-height: 44px;
+    padding: 7px;
     justify-self: center;
     align-self: center;
   }
   .touch-btn.on {
-    background: hsla(200, 90%, 40%, 0.85);
+    background: rgba(255, 255, 255, 0.4);
+    border-color: #fff;
   }
   .inv { grid-column: 1; grid-row: 1; }
   .next { grid-column: 2; grid-row: 1; }
@@ -80,5 +88,6 @@
   .break { grid-column: 2; grid-row: 2; }
   .down { grid-column: 2; grid-row: 3; }
   .jump { grid-column: 3; grid-row: 2 / 4; height: auto; }
+  .jump img { height: 44px; margin: auto; }
   .touch-btn.hidden { display: none; }
 </style>

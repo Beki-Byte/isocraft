@@ -37,7 +37,7 @@ export default class GamepadTest {
     this.input = input
     this.root.className = 'pad-test hidden'
     this.root.innerHTML = `
-      <h2>🎮 Joy-Con-Test</h2>
+      <h2>Joy-Con-Test</h2>
       <p class="pad-hint">Drück eine beliebige Taste am Joy-Con, damit er erkannt wird.</p>
       <div class="pad-learn hidden">
         <div class="pad-prompt"></div>
@@ -62,7 +62,7 @@ export default class GamepadTest {
     this.q('.pad-reset').addEventListener('click', () => {
       clearBindings()
       this.input.reloadBindings()
-      this.message('Standard-Belegung wiederhergestellt ✓')
+      this.message('Standard-Belegung wiederhergestellt')
     })
   }
 
@@ -132,7 +132,7 @@ export default class GamepadTest {
       saveBindings(this.learned)
       this.input.reloadBindings()
       this.stopLearn()
-      this.message('Belegung gespeichert ✓ – teste sie unten bei „Aktionen“.')
+      this.message('Belegung gespeichert')
       return
     }
     this.beginStep()

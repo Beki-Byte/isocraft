@@ -2,6 +2,8 @@ import * as THREE from 'three'
 
 const zee = new THREE.Vector3(0, 0, 1)
 const yAxis = new THREE.Vector3(0, 1, 0)
+const xAxis = new THREE.Vector3(1, 0, 0)
+const MAX_PITCH = THREE.MathUtils.degToRad(80)
 // -PI/2 around the x-axis: camera looks out the back of the device
 const q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5))
 
@@ -19,11 +21,14 @@ export default class Gyro {
   beta = 0
   gamma = 0
   yawOffset = 0
+  /** extra up/down from the right stick, added on top of the head */
+  pitchOffset = 0
 
   euler = new THREE.Euler()
   target = new THREE.Quaternion()
   q0 = new THREE.Quaternion()
   qYaw = new THREE.Quaternion()
+  qPitch = new THREE.Quaternion()
 
   /** call inside a click handler (iOS needs the permission request there) */
   enable = () => {
@@ -56,8 +61,13 @@ export default class Gyro {
     return this.active && this.hasData
   }
 
-  turn = (angle: number) => {
-    this.yawOffset += angle
+  turn = (yaw: number, pitch = 0) => {
+    this.yawOffset += yaw
+    this.pitchOffset = THREE.MathUtils.clamp(
+      this.pitchOffset + pitch,
+      -MAX_PITCH,
+      MAX_PITCH
+    )
   }
 
   update = (camera: THREE.PerspectiveCamera) => {
@@ -84,6 +94,8 @@ export default class Gyro {
 
     this.qYaw.setFromAxisAngle(yAxis, this.yawOffset)
     this.target.premultiply(this.qYaw)
+    // stick pitch: around the camera's own x axis (after the head rotation)
+    this.target.multiply(this.qPitch.setFromAxisAngle(xAxis, this.pitchOffset))
 
     if (this.needsAlign) {
       camera.quaternion.copy(this.target)

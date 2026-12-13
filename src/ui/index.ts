@@ -21,17 +21,8 @@ export default class UI {
     this.play?.addEventListener('click', () => {
       if (this.play?.innerHTML === 'Play') {
         this.onPlay()
-
-        // reset game
-        terrain.noise.seed = Math.random()
-        terrain.noise.stoneSeed = Math.random()
-        terrain.noise.treeSeed = Math.random()
-        terrain.noise.coalSeed = Math.random()
-        terrain.noise.leafSeed = Math.random()
-        terrain.customBlocks = []
-        terrain.initBlocks()
-        terrain.generate()
-        terrain.camera.position.y = 40
+        // the new world is already prepared behind the start menu
+        this.onNewGame()
         control.player.setMode(Mode.walking)
       }
       !isMobile && control.control.lock()
@@ -46,6 +37,12 @@ export default class UI {
           JSON.stringify(terrain.customBlocks)
         )
         window.localStorage.setItem('seed', JSON.stringify(terrain.noise.seed))
+        const n = terrain.noise
+        window.localStorage.setItem(
+          'seeds',
+          JSON.stringify([n.stoneSeed, n.treeSeed, n.coalSeed, n.leafSeed])
+        )
+        this.onSaveGame()
 
         window.localStorage.setItem(
           'position',
@@ -63,6 +60,13 @@ export default class UI {
         // load game
         terrain.noise.seed =
           Number(window.localStorage.getItem('seed')) ?? Math.random()
+        try {
+          const seeds = JSON.parse(window.localStorage.getItem('seeds') || 'null')
+          if (Array.isArray(seeds) && seeds.length === 4) {
+            const n = terrain.noise
+            ;[n.stoneSeed, n.treeSeed, n.coalSeed, n.leafSeed] = seeds
+          }
+        } catch {}
 
         const customBlocks =
           (JSON.parse(
@@ -83,6 +87,8 @@ export default class UI {
         position && (terrain.camera.position.x = position.x)
         position && (terrain.camera.position.y = position.y)
         position && (terrain.camera.position.z = position.z)
+
+        this.onLoadGame()
 
         // ui update
         this.onPlay()
@@ -117,7 +123,7 @@ export default class UI {
     // fov
     this.fovInput?.addEventListener('input', (e: Event) => {
       if (this.fov && e.target instanceof HTMLInputElement) {
-        this.fov.innerHTML = `Sichtfeld (normal): ${e.target.value}`
+        this.fov.innerHTML = `Sichtfeld: ${e.target.value}`
         control.camera.fov = parseInt(e.target.value)
         control.camera.updateProjectionMatrix()
       }
@@ -225,6 +231,12 @@ export default class UI {
 
   settingBack = document.querySelector('#setting-back')
 
+  /** hooks set by main: world setup for new / saved games */
+  onNewGame = () => {}
+  onSaveGame = () => {}
+  onLoadGame = () => {}
+  onExitGame = () => {}
+
   onPlay = () => {
     setPlaying(true)
     isMobile && this.joystick.init()
@@ -250,6 +262,7 @@ export default class UI {
     this.play && (this.play.innerHTML = 'Play')
     this.save && (this.save.innerHTML = 'Spiel laden')
     this.feature?.classList.remove('hidden')
+    this.onExitGame()
   }
 
   onSave = () => {

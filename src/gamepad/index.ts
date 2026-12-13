@@ -34,6 +34,8 @@ export interface GamepadCallbacks {
   snapTurn: () => boolean
   /** inventory button (in VR it opens the menu instead) */
   inventory: () => void
+  /** button that switches head tracking on / off */
+  toggleGyro: () => void
 }
 
 /**
@@ -168,6 +170,9 @@ export default class GamepadInput {
 
     // place block
     if (rising('place')) this.click(2)
+
+    // head tracking on / off
+    if (rising('gyro')) this.callbacks.toggleGyro()
 
     // switch block
     if (rising('nextBlock')) this.callbacks.selectBlock(1)

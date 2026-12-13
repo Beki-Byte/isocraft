@@ -406,15 +406,26 @@ export default class Control {
               return
             }
 
-            // return when block overlaps with player
+            // block would overlap with the player
+            const targetY = position.y + normal.y
             if (
               position.x + normal.x === Math.round(this.camera.position.x) &&
               position.z + normal.z === Math.round(this.camera.position.z) &&
-              (position.y + normal.y === Math.round(this.camera.position.y) ||
-                position.y + normal.y ===
-                  Math.round(this.camera.position.y - 1))
+              (targetY === Math.round(this.camera.position.y) ||
+                targetY === Math.round(this.camera.position.y - 1))
             ) {
-              return
+              // building under your own feet: step up onto the new block
+              // (like jumping and placing, but works without jumping, e.g. in VR)
+              if (targetY !== Math.round(this.camera.position.y - 1)) return
+              const up = new THREE.Raycaster(
+                this.camera.position.clone(),
+                new THREE.Vector3(0, 1, 0),
+                0,
+                1.6
+              )
+              if (up.intersectObjects(this.terrain.blocks).length) return
+              this.camera.position.y = targetY + 0.5 + this.player.body.height + 0.01
+              this.velocity.y = 0
             }
 
             // put the block

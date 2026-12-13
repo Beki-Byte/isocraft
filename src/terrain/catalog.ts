@@ -36,9 +36,19 @@ import tex_stone from '../static/textures/block/stone.png'
 import tex_stone_bricks from '../static/textures/block/stone_bricks.png'
 import tex_terracotta from '../static/textures/block/terracotta.png'
 import tex_tnt_side from '../static/textures/block/tnt_side.png'
+import tex_grass_block_top from '../static/textures/block/grass_block_top.png'
+import tex_oak_log_top from '../static/textures/block/oak_log_top.png'
+import tex_pumpkin_top from '../static/textures/block/pumpkin_top.png'
+import tex_melon_top from '../static/textures/block/melon_top.png'
+import tex_hay_block_top from '../static/textures/block/hay_block_top.png'
+import tex_sandstone_top from '../static/textures/block/sandstone_top.png'
+import tex_tnt_top from '../static/textures/block/tnt_top.png'
+import tex_quartz_block_top from '../static/textures/block/quartz_block_top.png'
+import { isoIcon } from '../ui/icons'
 
 // the leaf texture is grey and coloured green in the game
 const LEAF_TINT = 'sepia(1) hue-rotate(55deg) saturate(5) brightness(0.8)'
+const GRASS_TINT = 'sepia(1) hue-rotate(50deg) saturate(3.5) brightness(0.85)'
 
 export type Category = 'natur' | 'bauen' | 'edel'
 
@@ -49,25 +59,28 @@ export interface BlockInfo {
   category: Category
   /** CSS filter for grey textures that are tinted in the game */
   tint?: string
+  /** texture of the top face (inventory picture) */
+  top?: string
+  topTint?: string
 }
 
 /** every block the player can place, in inventory order */
 export const BLOCKS: BlockInfo[] = [
   // Natur
-  { type: BlockType.grass, name: 'Gras', icon: tex_grass_block_side, category: 'natur' },
+  { type: BlockType.grass, name: 'Gras', icon: tex_grass_block_side, category: 'natur', top: tex_grass_block_top, topTint: GRASS_TINT },
   { type: BlockType.dirt, name: 'Erde', icon: tex_dirt, category: 'natur' },
   { type: BlockType.sand, name: 'Sand', icon: tex_sand, category: 'natur' },
   { type: BlockType.gravel, name: 'Kies', icon: tex_gravel, category: 'natur' },
   { type: BlockType.clay, name: 'Ton', icon: tex_clay, category: 'natur' },
   { type: BlockType.stone, name: 'Stein', icon: tex_stone, category: 'natur' },
   { type: BlockType.coal, name: 'Kohleerz', icon: tex_coal_ore, category: 'natur' },
-  { type: BlockType.tree, name: 'Baumstamm', icon: tex_oak_log, category: 'natur' },
+  { type: BlockType.tree, name: 'Baumstamm', icon: tex_oak_log, category: 'natur', top: tex_oak_log_top },
   { type: BlockType.leaf, name: 'Blätter', icon: tex_oak_leaves, category: 'natur', tint: LEAF_TINT },
   { type: BlockType.snow, name: 'Schnee', icon: tex_snow, category: 'natur' },
   { type: BlockType.ice, name: 'Eis', icon: tex_ice, category: 'natur' },
-  { type: BlockType.pumpkin, name: 'Kürbis', icon: tex_pumpkin_side, category: 'natur' },
-  { type: BlockType.melon, name: 'Melone', icon: tex_melon_side, category: 'natur' },
-  { type: BlockType.hay, name: 'Heuballen', icon: tex_hay_block_side, category: 'natur' },
+  { type: BlockType.pumpkin, name: 'Kürbis', icon: tex_pumpkin_side, category: 'natur', top: tex_pumpkin_top },
+  { type: BlockType.melon, name: 'Melone', icon: tex_melon_side, category: 'natur', top: tex_melon_top },
+  { type: BlockType.hay, name: 'Heuballen', icon: tex_hay_block_side, category: 'natur', top: tex_hay_block_top },
   { type: BlockType.bedrock, name: 'Grundgestein', icon: tex_bedrock, category: 'natur' },
   // Bauen
   { type: BlockType.wood, name: 'Eichenholz', icon: tex_oak_planks, category: 'bauen' },
@@ -77,13 +90,13 @@ export const BLOCKS: BlockInfo[] = [
   { type: BlockType.mossyCobblestone, name: 'Moos-Bruchstein', icon: tex_mossy_cobblestone, category: 'bauen' },
   { type: BlockType.stoneBricks, name: 'Steinziegel', icon: tex_stone_bricks, category: 'bauen' },
   { type: BlockType.bricks, name: 'Ziegel', icon: tex_bricks, category: 'bauen' },
-  { type: BlockType.sandstone, name: 'Sandstein', icon: tex_sandstone, category: 'bauen' },
+  { type: BlockType.sandstone, name: 'Sandstein', icon: tex_sandstone, category: 'bauen', top: tex_sandstone_top },
   { type: BlockType.terracotta, name: 'Terrakotta', icon: tex_terracotta, category: 'bauen' },
-  { type: BlockType.quartz, name: 'Quarz', icon: tex_quartz_block_side, category: 'bauen' },
+  { type: BlockType.quartz, name: 'Quarz', icon: tex_quartz_block_side, category: 'bauen', top: tex_quartz_block_top },
   { type: BlockType.glass, name: 'Glas', icon: tex_glass, category: 'bauen' },
-  { type: BlockType.bookshelf, name: 'Bücherregal', icon: tex_bookshelf, category: 'bauen' },
+  { type: BlockType.bookshelf, name: 'Bücherregal', icon: tex_bookshelf, category: 'bauen', top: tex_oak_planks },
   { type: BlockType.glowstone, name: 'Leuchtstein', icon: tex_glowstone, category: 'bauen' },
-  { type: BlockType.tnt, name: 'TNT (Deko)', icon: tex_tnt_side, category: 'bauen' },
+  { type: BlockType.tnt, name: 'TNT (Deko)', icon: tex_tnt_side, category: 'bauen', top: tex_tnt_top },
   { type: BlockType.obsidian, name: 'Obsidian', icon: tex_obsidian, category: 'bauen' },
   // Edel
   { type: BlockType.diamond, name: 'Diamant', icon: tex_diamond_block, category: 'edel' },
@@ -94,11 +107,30 @@ export const BLOCKS: BlockInfo[] = [
   { type: BlockType.redstone, name: 'Redstone', icon: tex_redstone_block, category: 'edel' }
 ]
 
-export const CATEGORIES: { id: Category; label: string }[] = [
-  { id: 'natur', label: '🌳 Natur' },
-  { id: 'bauen', label: '🧱 Bauen' },
-  { id: 'edel', label: '💎 Edel' }
+export const CATEGORIES: { id: Category; label: string; icon: BlockType }[] = [
+  { id: 'natur', label: 'Natur', icon: BlockType.grass },
+  { id: 'bauen', label: 'Bauen', icon: BlockType.bricks },
+  { id: 'edel', label: 'Edel', icon: BlockType.diamond }
 ]
+
+/** isometric pictures, filled in once the textures are loaded */
+export const isoIcons = new Map<BlockType, string>()
+/** counts up whenever new pictures are ready (for redrawing) */
+export const iconVersion = { value: 0 }
+
+export const loadIsoIcons = () =>
+  Promise.all(
+    BLOCKS.map(b =>
+      isoIcon(b.icon, b.top ?? b.icon, b.tint ?? '', b.topTint ?? b.tint ?? '').then(url => {
+        isoIcons.set(b.type, url)
+      })
+    )
+  ).then(() => {
+    iconVersion.value++
+  })
+
+/** best available picture of a block */
+export const iconOf = (type: BlockType) => isoIcons.get(type) ?? blockInfo(type)?.icon ?? ''
 
 export const blockInfo = (type: BlockType) => BLOCKS.find(b => b.type === type)
 

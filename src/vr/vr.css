@@ -1,112 +1,412 @@
-/* ---------- start screen ---------- */
-.menu {
-  height: 100vh;
-  padding-top: 0;
-  box-sizing: border-box;
-  justify-content: center;
-  overflow-y: auto;
-  touch-action: pan-y;
+/*
+ * Look of menus and HUD: square buttons with game textures, pixel font,
+ * hard shadows. Textures come from the project's block textures.
+ */
+:root {
+  --stone: url(/src/static/textures/block/stone.png);
+  --dirt: url(/src/static/textures/block/dirt.png);
+  --planks: url(/src/static/textures/block/oak_planks.png);
+  --text-shadow: 2px 2px 0 #3f3f3f;
 }
-.birthday {
-  color: #ffeb3b;
-  text-shadow: 3px 3px 0 #000;
-  font-size: clamp(1.4rem, 5vw, 3rem);
-  margin: 2vh 4vw 3vh;
-  line-height: 1.3;
-}
-.menu-buttons {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 300px));
-  gap: 12px 18px;
-  justify-content: center;
-}
-.menu-buttons .button {
+
+/* ---------- buttons ---------- */
+.button {
+  position: relative;
   width: 100%;
   margin: 0;
+  padding: 10px 8px;
   box-sizing: border-box;
+  font-family: Minecraft, sans-serif;
+  font-size: 1.15rem;
+  color: #e0e0e0;
+  text-shadow: var(--text-shadow);
+  background: linear-gradient(rgba(0, 0, 0, 0.25), rgba(0, 0, 0, 0.25)), var(--stone);
+  background-size: auto, 48px 48px;
+  image-rendering: pixelated;
+  border: 2px solid #000;
+  border-radius: 0;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.45), inset -2px -3px 0 rgba(0, 0, 0, 0.45);
+  cursor: pointer;
 }
-.menu-buttons .big {
-  font-size: 1.5rem;
-  padding: 16px 10px;
-  background-color: #218306;
+.button:hover,
+.button:focus-visible,
+.button.pad-focus {
+  color: #ffffa0;
+  background: linear-gradient(rgba(70, 90, 160, 0.35), rgba(70, 90, 160, 0.35)), var(--stone);
+  background-size: auto, 48px 48px;
+  border: 2px solid #fff;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.45), inset -2px -3px 0 rgba(0, 0, 0, 0.45);
+  outline: none;
 }
-.menu:not(.start) .birthday {
-  font-size: clamp(1rem, 3vw, 1.6rem);
-}
-.footer {
-  position: static;
-  transform: none;
-  margin-top: 3vh;
-  font-size: 0.8rem;
-}
-@media (max-height: 500px) {
-  .menu-buttons .button { padding: 8px; font-size: 1rem; }
-  .menu-buttons .big { padding: 12px 8px; font-size: 1.2rem; }
+.button:active {
+  box-shadow: inset 2px 3px 0 rgba(0, 0, 0, 0.45);
 }
 
-/* settings / guide fit on a landscape phone */
-.settings,
-.features {
-  top: 3vh;
-  height: auto;
-  max-height: 92vh;
+/* ---------- start screen / pause menu ---------- */
+.menu {
+  height: 100vh;
+  padding: 3vh 0 2vh;
+  box-sizing: border-box;
+  justify-content: center;
   overflow-y: auto;
   touch-action: pan-y;
-  width: min(420px, 85vw);
-  box-sizing: border-box;
-  padding-bottom: 12px;
+  /* pause: the game stays visible, darkened */
+  background: rgba(16, 16, 16, 0.55);
 }
-.settings p { margin: 8px 0 2px; }
-.settings-hint { font-size: 0.8rem; line-height: 1.2rem; }
-.slider {
+/* start: the live world circles behind the menu */
+.menu.start,
+.start {
+  background: none;
+}
+.title {
+  position: relative;
+  margin-bottom: 7vh;
+}
+.logo {
+  margin: 0;
+  font-family: Minecraft, sans-serif;
+  font-size: clamp(2.8rem, 11vw, 6.5rem);
+  font-weight: normal;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  color: #9a9a9a;
+  background: var(--stone);
+  background-size: 0.5em 0.5em;
+  image-rendering: pixelated;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 2px #1c1c1c;
+  filter: drop-shadow(0 3px 0 #4a4a4a) drop-shadow(0 3px 0 #2c2c2c) drop-shadow(3px 3px 0 rgba(0, 0, 0, 0.6));
+}
+.menu:not(.start) .title { display: none; }
+
+/* yellow, tilted, pulsing line next to the logo */
+.splash {
+  position: absolute;
+  z-index: 2;
+  left: 84%;
+  top: 72%;
+  width: 16em;
+  margin-left: -8em;
+  text-align: center;
+  line-height: 1.3;
+  transform-origin: center;
+  transform: rotate(-17deg);
+  font-family: Minecraft, sans-serif;
+  font-size: clamp(0.75rem, 2vw, 1.2rem);
+  color: #ffff00;
+  text-shadow: 2px 2px 0 #3f3f00;
+  animation: splash 0.5s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes splash {
+  from { transform: rotate(-17deg) scale(1); }
+  to { transform: rotate(-17deg) scale(1.08); }
+}
+.splash.hidden { display: none; }
+
+.menu-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  grid-auto-flow: dense;
+  gap: 10px 10px;
+  justify-content: center;
+  width: min(410px, 92vw);
+}
+.menu-buttons .wide { grid-column: 1 / 3; }
+.menu-buttons .hidden { display: none; }
+.start #exit { display: none; }
+@media (max-height: 500px) {
+  .menu-buttons .button { padding: 7px 6px; font-size: 1rem; }
+  .title { margin-bottom: 2vh; }
+}
+
+/* ---------- panels: settings, guide, Joy-Con test, intro ---------- */
+.settings,
+.features {
+  z-index: 4;
+  position: fixed;
+  inset: 0;
+  left: 0;
+  top: 0;
+  transform: none;
+  width: auto;
+  height: auto;
+  max-height: none;
+  padding: 2vh 4vw 3vh;
+  overflow-y: auto;
+  touch-action: pan-y;
+  box-sizing: border-box;
+  color: #e0e0e0;
+  text-align: center;
+  text-shadow: var(--text-shadow);
+  line-height: 1.4;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), var(--dirt);
+  background-size: auto, 64px 64px;
+  image-rendering: pixelated;
+  border: none;
+  box-shadow: none;
+}
+.settings.hidden,
+.features.hidden { display: none; }
+.settings h2 {
+  margin: 0 0 2vh;
+  font-weight: normal;
+  font-size: 1.4rem;
+}
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 300px));
+  gap: 10px 16px;
+  justify-content: center;
+  align-items: end;
+  margin-bottom: 2vh;
+}
+.settings p { margin: 0 0 4px; font-size: 0.95rem; }
+.settings #setting-back { width: min(410px, 92vw); }
+.credits { font-size: 0.75rem; color: #a8a8a8; margin: 2vh 0; }
+
+/* sliders look like a pressed-in bar with a stone handle */
+.slider,
+#distance-input,
+#fov-input,
+#music-input {
   appearance: none;
   width: 100%;
-  height: 16px;
-  background-color: #dddddd;
-  box-shadow: 0 0 0 2px black;
+  height: 30px;
+  margin: 0;
+  background: #000;
+  border: 2px solid #8b8b8b;
+  box-shadow: none;
   touch-action: none;
 }
-.slider::-webkit-slider-thumb {
+.slider::-webkit-slider-thumb,
+#distance-input::-webkit-slider-thumb,
+#fov-input::-webkit-slider-thumb,
+#music-input::-webkit-slider-thumb {
   appearance: none;
-  width: 24px;
+  width: 16px;
   height: 30px;
-  background-color: #218306;
-  box-shadow: 0 0 0 2px black;
+  background: var(--stone);
+  background-size: 32px 32px;
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.5), inset -2px -2px 0 rgba(0, 0, 0, 0.5);
 }
-.save-modal, .load-modal { margin-top: 10vh; }
+
+.save-modal,
+.load-modal {
+  margin-top: 10vh;
+  font-family: Minecraft, sans-serif;
+  color: #e0e0e0;
+  text-shadow: var(--text-shadow);
+  background: var(--stone);
+  background-size: 48px 48px;
+  border: 2px solid #000;
+  box-shadow: none;
+}
+
+/* allow scrolling inside menus on the phone (global rule disables touch actions) */
+.menu *, .settings *, .features *, .pad-test *, .intro * {
+  touch-action: pan-y;
+}
 
 /* ---------- in-game HUD ---------- */
+.cross-hair {
+  font-family: sans-serif;
+  font-size: 2.4rem;
+  color: rgba(255, 255, 255, 0.9);
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+.fps {
+  font-family: Minecraft, sans-serif;
+  border: none;
+  background: rgba(0, 0, 0, 0.35);
+  text-shadow: var(--text-shadow);
+}
+body:not(.show-fps) .fps { display: none; }
+
 .pause-btn {
   display: none;
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   top: 12px;
   z-index: 2;
-  padding: 10px 16px;
-  font-family: Minecraft, sans-serif;
-  font-size: 20px;
-  border: 2px solid #a4a4a4;
-  border-radius: 10px;
-  background: hsla(0, 0%, 11%, 0.6);
-  color: white;
+  width: auto;
+  padding: 8px 16px;
+  font-size: 1rem;
   touch-action: none;
 }
-/* touch controls only while playing */
 body:not(.playing) .touch-controls { display: none; }
-.credits { font-size: 0.75rem; line-height: 1.1rem; color: #ddd; }
 body.mobile.playing:not(.vr) .pause-btn { display: block; }
 
+/* name of the block in the hand: above the hotbar, fades out */
 .block-label {
+  position: fixed;
+  left: 50%;
+  bottom: 70px;
+  transform: translateX(-50%);
+  z-index: 6;
+  font-family: Minecraft, sans-serif;
+  font-size: 1rem;
+  color: #fff;
+  text-shadow: var(--text-shadow);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.block-label.show { opacity: 1; transition: none; }
+body:not(.playing) .block-label,
+body.vr .block-label { display: none; }
+@media (max-width: 900px) {
+  .block-label { bottom: 56px; }
+}
+
+/* ---------- hotbar ---------- */
+.hotbar {
   display: none;
   position: fixed;
   left: 50%;
-  top: 10px;
+  bottom: 6px;
   transform: translateX(-50%);
-  padding: 4px 10px;
-  color: white;
-  background: hsla(0, 0%, 11%, 0.5);
+  z-index: 6;
+  padding: 0;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid #000;
+  outline: 2px solid rgba(140, 140, 140, 0.8);
 }
-body.mobile.playing:not(.vr) .block-label { display: block; }
+body.playing:not(.vr) .hotbar { display: flex; }
+.hotbar-slot {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  margin: 0;
+  padding: 7px;
+  background: none;
+  border: 2px solid rgba(140, 140, 140, 0.8);
+  border-radius: 0;
+  touch-action: none;
+}
+.hotbar-slot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.hotbar-slot.selected {
+  border: 3px solid #fff;
+  outline: 2px solid #000;
+  z-index: 1;
+  padding: 6px;
+}
+@media (max-width: 900px) {
+  .hotbar-slot { width: 38px; height: 38px; padding: 4px; }
+  .hotbar-slot.selected { padding: 3px; }
+}
+
+/* ---------- inventory: light grey panel with sunken slots ---------- */
+.inventory {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 3vh;
+  background: rgba(16, 16, 16, 0.55);
+  touch-action: none;
+}
+.inventory.hidden { display: none; }
+.inv-wrap { width: min(640px, 94vw); }
+.inv-tabs { display: flex; gap: 4px; padding-left: 6px; }
+.inv-tab {
+  width: 56px;
+  height: 50px;
+  padding: 8px 12px 10px;
+  background: #8b8b8b;
+  border: 2px solid #000;
+  border-bottom: none;
+  box-shadow: inset 2px 2px 0 #c6c6c6;
+  border-radius: 0;
+}
+.inv-tab.active {
+  background: #c6c6c6;
+  box-shadow: inset 2px 2px 0 #fff;
+  height: 54px;
+  margin-bottom: -4px;
+  position: relative;
+  z-index: 1;
+}
+.inv-tab img,
+.inv-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.inv-panel {
+  max-height: calc(100vh - 110px);
+  display: flex;
+  flex-direction: column;
+  background: #c6c6c6;
+  border: 2px solid #000;
+  box-shadow: inset 3px 3px 0 #fff, inset -3px -3px 0 #555;
+  padding: 8px 10px 12px;
+}
+.inv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 2px 8px;
+}
+.inv-title {
+  font-family: Minecraft, sans-serif;
+  font-size: 1rem;
+  color: #404040;
+}
+.inv-close {
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  background: #8b8b8b;
+  border: 2px solid #000;
+  box-shadow: inset 2px 2px 0 #c6c6c6, inset -2px -2px 0 #555;
+  border-radius: 0;
+}
+.inv-close img { width: 100%; height: 100%; image-rendering: pixelated; }
+.inv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 52px);
+  gap: 0;
+  justify-content: center;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.inv-grid * { touch-action: pan-y; }
+.inv-item {
+  width: 52px;
+  height: 52px;
+  padding: 8px;
+  margin: 0;
+  background: #8b8b8b;
+  border: 2px solid;
+  border-color: #373737 #fff #fff #373737;
+  border-radius: 0;
+}
+.inv-item:hover,
+.inv-item.picked { background: #c5c5c5; }
+@media (max-height: 450px) {
+  .inv-item { width: 44px; height: 44px; padding: 6px; }
+  .inv-grid { grid-template-columns: repeat(auto-fill, 44px); }
+}
+
+/* while the inventory is open: no game buttons */
+body.inventory-open .touch-controls,
+body.inventory-open .pause-btn { display: none !important; }
 
 /* ---------- VR ---------- */
 .vr-hud { display: none; }
@@ -124,6 +424,7 @@ body.vr.playing .fps { display: none; }
   color: white;
 }
 .vr-cross {
+  font-family: sans-serif;
   font-size: 2rem;
   line-height: 2rem;
   text-shadow: 0 0 3px #000;
@@ -134,10 +435,13 @@ body.vr.playing .fps { display: none; }
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
+  font-family: Minecraft, sans-serif;
   font-size: 0.9rem;
-  padding: 2px 6px;
-  background: hsla(0, 0%, 11%, 0.5);
+  text-shadow: var(--text-shadow);
+  opacity: 0;
+  transition: opacity 0.4s;
 }
+.vr-label.show { opacity: 1; transition: none; }
 
 /* ---------- Joy-Con test ---------- */
 .pad-test {
@@ -148,187 +452,41 @@ body.vr.playing .fps { display: none; }
   touch-action: pan-y;
   padding: 10px 20px;
   box-sizing: border-box;
-  color: white;
-  background: hsla(0, 0%, 11%, 0.95);
-  font-family: sans-serif;
+  color: #e0e0e0;
+  text-shadow: var(--text-shadow);
+  background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), var(--dirt);
+  background-size: auto, 64px 64px;
+  image-rendering: pixelated;
+  font-family: Minecraft, sans-serif;
 }
-.pad-test h2 { margin: 4px 0; font-family: Minecraft, sans-serif; }
+.pad-test h2 { margin: 4px 0; font-weight: normal; }
 .pad-test .pad {
   margin: 8px 0;
   padding: 8px;
-  border: 2px solid #727272;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid #555;
 }
-.pad-test .pad small { display: block; color: #aaa; margin-bottom: 4px; }
+.pad-test .pad small { display: block; color: #a8a8a8; margin-bottom: 4px; }
 .chip {
   display: inline-block;
   min-width: 26px;
   margin: 2px;
   padding: 3px 6px;
   text-align: center;
-  background: #444;
-  border: 1px solid #666;
+  background: #373737;
+  border: 2px solid #555;
   font-size: 0.85rem;
 }
-.chip.on { background: #218306; border-color: #17cd07; }
-.chip.action small { display: block; font-size: 0.65rem; color: #ccc; }
+.chip.on { background: #3a7a1c; border-color: #fff; }
+.chip.action small { display: block; font-size: 0.65rem; color: #c6c6c6; }
 .pad-learn {
   margin: 10px 0;
   padding: 12px;
-  border: 3px solid #ffeb3b;
+  background: rgba(0, 0, 0, 0.35);
+  border: 2px solid #ffff55;
   text-align: center;
 }
-.pad-prompt { font-size: 1.5rem; color: #ffeb3b; margin-bottom: 6px; }
+.pad-prompt { font-size: 1.4rem; color: #ffff55; margin-bottom: 6px; }
 .pad-step { margin-bottom: 10px; }
 .pad-controls { margin-top: 12px; }
 .pad-test .button { width: auto; min-width: 180px; margin: 4px; }
-
-/* neutral start background (no logo behind the birthday title) */
-.start {
-  background-image: linear-gradient(180deg, #5fa8e8 0%, #87ceeb 55%, #5c9e31 55%, #4a7d27 70%, #79553a 70%, #5d3f2a 100%);
-}
-
-/* allow scrolling inside menus on the phone (global rule disables touch actions) */
-.menu *, .settings *, .features *, .pad-test * {
-  touch-action: pan-y;
-}
-
-.settings .turn-mode {
-  width: 100%;
-  margin: 12px 0 0;
-  font-size: 1rem;
-}
-
-/* ---------- hotbar ---------- */
-.hotbar {
-  display: none;
-  position: fixed;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
-  z-index: 6;
-  gap: 3px;
-  padding: 3px;
-  background: hsla(0, 0%, 11%, 0.55);
-  border: 2px solid hsla(0, 0%, 100%, 0.35);
-  border-radius: 8px;
-}
-body.playing:not(.vr) .hotbar { display: flex; }
-.hotbar-slot {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  padding: 5px;
-  background: hsla(0, 0%, 30%, 0.6);
-  border: 2px solid hsla(0, 0%, 60%, 0.8);
-  border-radius: 6px;
-  touch-action: none;
-}
-.hotbar-slot img {
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-.hotbar-slot span {
-  position: absolute;
-  left: 3px;
-  top: 0;
-  font-size: 10px;
-  color: #eee;
-  text-shadow: 1px 1px 0 #000;
-  pointer-events: none;
-}
-body.mobile .hotbar-slot span { display: none; }
-.hotbar-slot.selected {
-  border-color: #ffeb3b;
-  box-shadow: 0 0 0 2px #ffeb3b;
-  background: hsla(50, 80%, 40%, 0.5);
-}
-/* phones: smaller, fits between joystick and buttons */
-@media (max-width: 900px) {
-  .hotbar-slot { width: 36px; height: 36px; padding: 3px; }
-}
-
-/* ---------- inventory ---------- */
-.inventory {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 2vh;
-  background: hsla(0, 0%, 0%, 0.45);
-  touch-action: none;
-}
-.inventory.hidden { display: none; }
-.inv-panel {
-  width: min(720px, 94vw);
-  max-height: calc(100vh - 80px);
-  display: flex;
-  flex-direction: column;
-  background: hsla(210, 25%, 18%, 0.95);
-  border: 3px solid #8fb3d9;
-  border-radius: 14px;
-  color: white;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
-}
-.inv-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-bottom: 2px solid hsla(210, 40%, 70%, 0.3);
-  font-family: Minecraft, sans-serif;
-}
-.inv-tabs { display: flex; gap: 6px; flex: 1; justify-content: center; }
-.inv-tab, .inv-close {
-  font-family: sans-serif;
-  font-size: 15px;
-  color: white;
-  padding: 6px 12px;
-  border-radius: 20px;
-  border: 2px solid hsla(210, 40%, 70%, 0.5);
-  background: hsla(210, 25%, 28%, 1);
-}
-.inv-tab.active { background: #2e7d32; border-color: #81c784; }
-.inv-close { padding: 6px 12px; font-size: 18px; }
-.inv-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 8px;
-  padding: 10px;
-  overflow-y: auto;
-  touch-action: pan-y;
-}
-.inv-grid * { touch-action: pan-y; }
-.inv-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 4px;
-  color: white;
-  font-size: 12px;
-  font-family: sans-serif;
-  background: hsla(210, 20%, 30%, 1);
-  border: 2px solid hsla(210, 30%, 50%, 0.6);
-  border-radius: 10px;
-}
-.inv-item img {
-  width: 40px;
-  height: 40px;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
-.inv-item.picked { background: #2e7d32; border-color: #a5d6a7; }
-.inv-hint { padding: 0 12px 8px; font-size: 12px; color: #bcd; font-family: sans-serif; }
-@media (max-height: 450px) {
-  .inv-item { padding: 4px 2px; font-size: 11px; }
-  .inv-item img { width: 32px; height: 32px; }
-  .inv-head { padding: 4px 8px; }
-}
-
-/* while the inventory is open: no game buttons */
-body.inventory-open .touch-controls,
-body.inventory-open .pause-btn { display: none !important; }

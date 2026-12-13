@@ -4,6 +4,9 @@ import { Mode } from '../../player'
 import { htmlToDom } from '../../utils'
 import UI from './joystick.html?raw'
 import { state } from '../../state'
+import { ICONS, crackedStone } from '../icons'
+import { iconOf } from '../../terrain/catalog'
+import stoneTexture from '../../static/textures/block/stone.png'
 
 // touch input only while playing in normal mode (not in menus, not in VR)
 const touchActive = () =>
@@ -232,6 +235,17 @@ export default class Joystick {
 
   flyButton?: HTMLButtonElement
 
+  private setIcon = (id: string, src: string) => {
+    const img = document.querySelector(`#${id} img`) as HTMLImageElement | null
+    if (img && img.getAttribute('src') !== src) img.src = src
+  }
+
+  /** the build button shows the block in the hand */
+  updatePlaceIcon = () => {
+    if (!this.initialized) return
+    this.setIcon('touch-place', iconOf(this.control.holdingBlock))
+  }
+
   /** show the fly state and the "down" button while flying */
   updateFlyButton = () => {
     const flying = this.control.player.mode === Mode.flying
@@ -272,6 +286,12 @@ export default class Joystick {
     if (this.initialized) return
     this.initialized = true
     htmlToDom(UI)
+    this.setIcon('touch-inv', ICONS.backpack)
+    this.setIcon('touch-next', ICONS.next)
+    this.setIcon('touch-fly', ICONS.feather)
+    this.setIcon('touch-jump', ICONS.up)
+    this.setIcon('touch-down', ICONS.down)
+    crackedStone(stoneTexture).then(url => this.setIcon('touch-break', url))
     this.initStick()
     this.initButtons()
     this.initLook()

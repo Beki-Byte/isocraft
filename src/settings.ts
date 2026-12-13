@@ -1,6 +1,8 @@
 /**
- * Persistent settings for VR mode (stored in localStorage)
+ * Persistent settings (stored in localStorage)
  */
+export type TurnMode = 'smooth' | 'snap' | 'off'
+
 export interface Settings {
   /** distance between the two eye image centers, in % of screen width */
   eyeDistance: number
@@ -8,8 +10,12 @@ export interface Settings {
   vrFov: number
   /** render resolution in % of CSS pixels (pixel ratio) */
   quality: number
-  /** VR: turn with the stick in 30° steps (true) or smoothly (false) */
-  snapTurn: boolean
+  /** VR: turning with the right stick */
+  turnMode: TurnMode
+  /** VR: look around by moving the head (gyroscope) */
+  headTracking: boolean
+  /** no monsters, no damage */
+  peaceful: boolean
 }
 
 const KEY = 'vr-settings'
@@ -18,12 +24,17 @@ const defaults: Settings = {
   eyeDistance: 50,
   vrFov: 80,
   quality: 100,
-  snapTurn: true
+  turnMode: 'smooth',
+  headTracking: true,
+  peaceful: false
 }
 
 const load = (): Partial<Settings> => {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || '{}')
+    const saved = JSON.parse(localStorage.getItem(KEY) || '{}')
+    // older versions stored "snapTurn"; smooth turning is the new default
+    delete saved.snapTurn
+    return saved
   } catch {
     return {}
   }

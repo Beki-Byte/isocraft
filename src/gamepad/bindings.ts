@@ -19,6 +19,7 @@ export type Action =
   | 'turnRight'
   | 'lookUp'
   | 'lookDown'
+  | 'gyro'
 
 export interface Binding {
   /** gamepad id, '*' = any, 'main' = any except a right Joy-Con, 'R' = right Joy-Con */
@@ -46,7 +47,8 @@ export const ACTIONS: { action: Action; label: string; prompt: string }[] = [
   { action: 'turnLeft', label: 'Links drehen', prompt: 'DREHEN: RECHTEN Stick nach LINKS (oder Überspringen)' },
   { action: 'turnRight', label: 'Rechts drehen', prompt: 'DREHEN: RECHTEN Stick nach RECHTS (oder Überspringen)' },
   { action: 'lookUp', label: 'Hoch schauen', prompt: 'HOCH SCHAUEN: RECHTEN Stick nach VORNE (oder Überspringen)' },
-  { action: 'lookDown', label: 'Runter schauen', prompt: 'RUNTER SCHAUEN: RECHTEN Stick nach HINTEN (oder Überspringen)' }
+  { action: 'lookDown', label: 'Runter schauen', prompt: 'RUNTER SCHAUEN: RECHTEN Stick nach HINTEN (oder Überspringen)' },
+  { action: 'gyro', label: 'Kopfbewegung an/aus', prompt: 'Taste für KOPFBEWEGUNG AN/AUS drücken (oder Überspringen)' }
 ]
 
 const btn = (index: number, pad = '*'): Binding => ({ pad, type: 'button', index })
@@ -92,7 +94,9 @@ export const defaultBindings = (): Bindings => ({
   turnLeft: [axis(2, -1), axis(0, -1, 'R'), btn(14, 'R')],
   turnRight: [axis(2, 1), axis(0, 1, 'R'), btn(15, 'R')],
   lookUp: [axis(3, -1), axis(1, -1, 'R'), btn(12, 'R')],
-  lookDown: [axis(3, 1), axis(1, 1, 'R'), btn(13, 'R')]
+  lookDown: [axis(3, 1), axis(1, 1, 'R'), btn(13, 'R')],
+  // stick clicks (L3 / R3)
+  gyro: [btn(10), btn(11)]
 })
 
 const KEY = 'gamepad-bindings'
