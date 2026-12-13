@@ -664,3 +664,5 @@ body.dead .pause-btn { display: none !important; }
   transition: opacity 0.7s;
 }
 .sleep-fade.show { opacity: 1; }
+/* phones play block sounds, but no music (memory) */
+body.mobile .music-row { display: none; }

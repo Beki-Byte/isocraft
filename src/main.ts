@@ -238,8 +238,13 @@ document.addEventListener('keydown', e => {
 const playButton = document.querySelector('#play') as HTMLButtonElement
 const gameStarted = () => playButton.innerHTML === 'Resume'
 
+// audio may only start after a tap or key press
+document.addEventListener('pointerdown', audio.unlock)
+document.addEventListener('keydown', audio.unlock)
+
 const start = (mode: 'normal' | 'vr') => {
   setMode(mode)
+  audio.unlock()
   // fullscreen and sensors need the tap itself, so before the intro
   if (isMobile) enterImmersive()
   applyHeadTracking()
@@ -359,9 +364,10 @@ const bindSlider = (
 }
 bindSlider('eye-distance', 'eyeDistance', v => `Augenabstand (VR): ${v}%`)
 bindSlider('vr-fov', 'vrFov', v => `Zoom (VR): ${v}`)
-bindSlider('quality', 'quality', v => `Bildqualität: ${v}%`, () =>
-  renderer.setPixelRatio(settings.quality / 100)
-)
+bindSlider('quality', 'quality', v => `Bildqualität: ${v}%`, () => {
+  pixelRatio = settings.quality / 100
+  renderer.setPixelRatio(pixelRatio)
+})
 // turn mode: smooth -> 30 degree steps -> off
 const TURN_NAMES = { smooth: 'gleichmäßig', snap: '30-Grad-Schritte', off: 'aus' }
 const TURN_ORDER: (keyof typeof TURN_NAMES)[] = ['smooth', 'snap', 'off']
@@ -530,6 +536,28 @@ const gameplay = (dt: number) => {
 
 // ---------- animation ----------
 const loadButton = document.querySelector('#save') as HTMLButtonElement
+// phones: if the game stutters for a while, render with fewer pixels
+// (only for this session; the setting itself stays as chosen)
+let slowTime = 0
+let frames = 0
+let frameTime = 0
+let pixelRatio = settings.quality / 100
+const adaptQuality = (dt: number) => {
+  if (!isMobile || !state.playing) return
+  frames++
+  frameTime += dt
+  if (frameTime < 2) return
+  const fps = frames / frameTime
+  frames = 0
+  frameTime = 0
+  slowTime = fps < 24 ? slowTime + 2 : 0
+  if (slowTime >= 6 && pixelRatio > 0.6) {
+    pixelRatio = Math.max(0.6, pixelRatio - 0.1)
+    renderer.setPixelRatio(pixelRatio)
+    slowTime = 0
+  }
+}
+
 let lastFrame = performance.now()
 ;(function animate() {
   requestAnimationFrame(animate)
@@ -538,6 +566,7 @@ let lastFrame = performance.now()
   lastFrame = now
 
   gamepad.update()
+  adaptQuality(dt)
   if (state.playing && state.mode === 'vr') gyro.update(camera)
 
   if (state.playing && !state.dead) {
@@ -563,6 +592,7 @@ let lastFrame = performance.now()
   sky.fogFar = terrain.distance * 24 + 24
   sky.update(dt, state.playing, underwater)
   if (state.playing) gameplay(dt)
+  audio.sync(state.playing && !state.dead)
   ui.update()
   updateBlockLabel()
   hotbar.update()

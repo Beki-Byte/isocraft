@@ -2,6 +2,56 @@ import * as THREE from 'three'
 import hal3 from './musics/hal3.ogg'
 import { BlockType } from '../terrain'
 
+/** which sound the newer blocks use (index into sourceSet) */
+const STONE = 5
+const WOOD = 2
+const SAND = 1
+const GRASS = 0
+const DIRT = 4
+const LEAF = 3
+const SOUND_GROUP: Partial<Record<BlockType, number>> = {
+  [BlockType.bricks]: STONE,
+  [BlockType.cobblestone]: STONE,
+  [BlockType.stoneBricks]: STONE,
+  [BlockType.mossyCobblestone]: STONE,
+  [BlockType.birchPlanks]: WOOD,
+  [BlockType.sprucePlanks]: WOOD,
+  [BlockType.bookshelf]: WOOD,
+  [BlockType.sandstone]: STONE,
+  [BlockType.snow]: SAND,
+  [BlockType.ice]: STONE,
+  [BlockType.obsidian]: STONE,
+  [BlockType.gold]: STONE,
+  [BlockType.iron]: STONE,
+  [BlockType.emerald]: STONE,
+  [BlockType.lapis]: STONE,
+  [BlockType.redstone]: STONE,
+  [BlockType.glowstone]: STONE,
+  [BlockType.tnt]: GRASS,
+  [BlockType.pumpkin]: WOOD,
+  [BlockType.melon]: WOOD,
+  [BlockType.hay]: GRASS,
+  [BlockType.terracotta]: STONE,
+  [BlockType.clay]: DIRT,
+  [BlockType.gravel]: DIRT,
+  [BlockType.lava]: STONE,
+  [BlockType.cactus]: LEAF,
+  [BlockType.spruceLog]: WOOD,
+  [BlockType.spruceLeaves]: LEAF,
+  [BlockType.ironOre]: STONE,
+  [BlockType.goldOre]: STONE,
+  [BlockType.diamondOre]: STONE,
+  [BlockType.redstoneOre]: STONE,
+  [BlockType.bed]: LEAF,
+  [BlockType.craftingTable]: WOOD,
+  [BlockType.furnace]: STONE,
+  [BlockType.jackOLantern]: WOOD,
+  [BlockType.table]: WOOD,
+  [BlockType.chair]: WOOD,
+  [BlockType.torch]: WOOD,
+  [BlockType.snowyGrass]: GRASS
+}
+
 import grass1 from './blocks/grass1.ogg'
 import grass2 from './blocks/grass2.ogg'
 import grass3 from './blocks/grass3.ogg'
@@ -35,16 +85,16 @@ import { isMobile } from '../utils'
 
 export default class Audio {
   constructor(camera: THREE.PerspectiveCamera) {
-    if (isMobile) return
-
     const listener = new THREE.AudioListener()
+    this.listener = listener
     const audioLoader = new THREE.AudioLoader()
     camera.add(listener)
 
-    // load bgm
+    // load bgm (not on phones: the decoded song alone needs ~70 MB memory)
     const bgm = new THREE.Audio(listener)
+    if (!isMobile) this.bgm = bgm
     bgm.autoplay = false
-    audioLoader.load(hal3, buffer => {
+    !isMobile && audioLoader.load(hal3, buffer => {
       bgm.setBuffer(buffer)
       bgm.setVolume(0.1)
       bgm.setLoop(true)
@@ -54,14 +104,6 @@ export default class Audio {
       }
     })
 
-    // play / pause bgm
-    document.addEventListener('pointerlockchange', () => {
-      if (document.pointerLockElement && !bgm.isPlaying && !this.disabled) {
-        bgm.play()
-      } else {
-        bgm.pause()
-      }
-    })
 
     // load sound effect
     for (const types of this.sourceSet) {
@@ -79,6 +121,23 @@ export default class Audio {
   }
 
   disabled = false
+  listener?: THREE.AudioListener
+  bgm?: THREE.Audio
+
+  /** phones need the audio started from a tap */
+  unlock = () => {
+    const ctx = this.listener?.context
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {})
+  }
+
+  /** music runs while playing (called every frame) */
+  sync = (playing: boolean) => {
+    const bgm = this.bgm
+    if (!bgm || !bgm.buffer) return
+    const want = playing && !this.disabled
+    if (want && !bgm.isPlaying) bgm.play()
+    else if (!want && bgm.isPlaying) bgm.pause()
+  }
 
   sourceSet = [
     [grass1, grass2, grass3, grass4],
@@ -99,9 +158,10 @@ export default class Audio {
   index = 0
 
   playSound(type: BlockType) {
-    if (!this.disabled && !isMobile) {
+    if (!this.disabled) {
       this.index++ === 3 && (this.index = 0)
-      this.soundSet[type]?.[this.index]?.play()
+      const sound = this.soundSet[SOUND_GROUP[type] ?? type]?.[this.index]
+      if (sound && !sound.isPlaying) sound.play()
     }
   }
 }
