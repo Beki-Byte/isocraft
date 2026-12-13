@@ -302,8 +302,12 @@ export default class Control {
   /** set from main.ts: right click on a block; true = handled, don't build */
   onUseBlock: (type: BlockType, position: THREE.Vector3) => boolean = () => false
 
+  /** set from main.ts: arm swing on every click */
+  onSwing: () => void = () => {}
+
   mousedownHandler = (e: MouseEvent) => {
     e.preventDefault()
+    this.onSwing()
     // let p1 = performance.now()
     this.raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
     const block = this.raycaster.intersectObjects(this.terrain.solidBlocks)[0]

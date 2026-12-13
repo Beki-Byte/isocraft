@@ -18,6 +18,7 @@ import Intro from './ui/intro'
 import Sky from './world/sky'
 import Health from './game/health'
 import Mobs from './mobs'
+import Hand from './ui/hand'
 import { blockInfo, saveHotbar, loadIsoIcons } from './terrain/catalog'
 import { isMobile } from './utils'
 import { buildBirthday, SpawnInfo } from './world/birthday'
@@ -57,6 +58,8 @@ health.peaceful = () => settings.peaceful
 stereo.eyes.forEach(eye => health.addBar(eye))
 const mobs = new Mobs(scene, terrain)
 control.onAttack = () => state.playing && mobs.attack(camera)
+const hand = new Hand(scene, camera, terrain)
+control.onSwing = hand.swing
 
 // ---------- world: prepared behind the start menu ----------
 let spawn!: SpawnInfo
@@ -593,6 +596,7 @@ let lastFrame = performance.now()
   sky.update(dt, state.playing, underwater)
   if (state.playing) gameplay(dt)
   audio.sync(state.playing && !state.dead)
+  hand.update(dt, control.holdingBlock, state.playing && !state.dead && !state.inventoryOpen, state.mode === 'vr')
   ui.update()
   updateBlockLabel()
   hotbar.update()
