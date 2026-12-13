@@ -36,6 +36,8 @@ export interface GamepadCallbacks {
   inventory: () => void
   /** button that switches head tracking on / off */
   toggleGyro: () => void
+  /** flying was switched on or off */
+  flyChanged: () => void
 }
 
 /**
@@ -173,6 +175,12 @@ export default class GamepadInput {
 
     // head tracking on / off
     if (rising('gyro')) this.callbacks.toggleGyro()
+
+    // flying on / off (same as Q on the keyboard)
+    if (rising('fly')) {
+      this.control.setMovementHandler(keyEvent('q'))
+      this.callbacks.flyChanged()
+    }
 
     // switch block
     if (rising('nextBlock')) this.callbacks.selectBlock(1)

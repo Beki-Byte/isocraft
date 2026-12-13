@@ -14,6 +14,7 @@ import { settings, saveSettings } from './settings'
 import { state, setMode, setInventoryOpen } from './state'
 import Hotbar from './ui/hotbar'
 import Inventory from './ui/inventory'
+import Intro from './ui/intro'
 import { blockInfo, saveHotbar, loadIsoIcons } from './terrain/catalog'
 import { isMobile } from './utils'
 import { buildBirthday, SpawnInfo } from './world/birthday'
@@ -206,8 +207,17 @@ const gameStarted = () => playButton.innerHTML === 'Resume'
 
 const start = (mode: 'normal' | 'vr') => {
   setMode(mode)
+  // fullscreen and sensors need the tap itself, so before the intro
   if (isMobile) enterImmersive()
   applyHeadTracking()
+  if (!localStorage.getItem('intro-seen')) {
+    intro.show(begin)
+  } else {
+    begin()
+  }
+}
+
+const begin = () => {
   // original play logic: new world on first start, resume afterwards
   playButton.click()
   // the original code has no pause on phones, so resuming needs onPlay here
@@ -266,6 +276,7 @@ const gamepad = new GamepadInput(control, {
   // VR: step turning (smooth turning in a headset easily makes you sick)
   snapTurn: () => gyro.controlling && settings.turnMode === 'snap',
   inventory: toggleInventory,
+  flyChanged: () => ui.joystick.updateFlyButton(),
   toggleGyro: () => {
     if (state.mode !== 'vr') return
     settings.headTracking = !settings.headTracking
@@ -291,6 +302,8 @@ const applyHeadTracking = () => {
   }
 }
 const padTest = new GamepadTest(gamepad)
+const intro = new Intro(gamepad)
+document.querySelector('#intro-open')!.addEventListener('click', () => intro.show())
 document.querySelector('#pad-test')!.addEventListener('click', padTest.show)
 
 // ---------- settings sliders ----------

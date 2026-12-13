@@ -20,6 +20,7 @@ export type Action =
   | 'lookUp'
   | 'lookDown'
   | 'gyro'
+  | 'fly'
 
 export interface Binding {
   /** gamepad id, '*' = any, 'main' = any except a right Joy-Con, 'R' = right Joy-Con */
@@ -48,7 +49,8 @@ export const ACTIONS: { action: Action; label: string; prompt: string }[] = [
   { action: 'turnRight', label: 'Rechts drehen', prompt: 'DREHEN: RECHTEN Stick nach RECHTS (oder Überspringen)' },
   { action: 'lookUp', label: 'Hoch schauen', prompt: 'HOCH SCHAUEN: RECHTEN Stick nach VORNE (oder Überspringen)' },
   { action: 'lookDown', label: 'Runter schauen', prompt: 'RUNTER SCHAUEN: RECHTEN Stick nach HINTEN (oder Überspringen)' },
-  { action: 'gyro', label: 'Kopfbewegung an/aus', prompt: 'Taste für KOPFBEWEGUNG AN/AUS drücken (oder Überspringen)' }
+  { action: 'gyro', label: 'Kopfbewegung an/aus', prompt: 'Taste für KOPFBEWEGUNG AN/AUS drücken (oder Überspringen)' },
+  { action: 'fly', label: 'Fliegen an/aus', prompt: 'Taste für FLIEGEN AN/AUS drücken (oder Überspringen)' }
 ]
 
 const btn = (index: number, pad = '*'): Binding => ({ pad, type: 'button', index })
@@ -80,23 +82,26 @@ const padMatches = (token: string, pad: Gamepad, hasMain: boolean) => {
  * (its own gamepad, axes 0/1) never walks: it turns and looks.
  */
 export const defaultBindings = (): Bindings => ({
-  forward: [axis(1, -1), btn(12, 'main')],
-  back: [axis(1, 1), btn(13, 'main')],
-  left: [axis(0, -1), btn(14, 'main')],
-  right: [axis(0, 1), btn(15, 'main')],
-  jump: [btn(0)],
-  break: [btn(2), btn(7)],
-  place: [btn(1), btn(6)],
-  nextBlock: [btn(3), btn(5)],
-  prevBlock: [btn(4)],
-  menu: [btn(9)],
-  inventory: [btn(8)],
-  turnLeft: [axis(2, -1), axis(0, -1, 'R'), btn(14, 'R')],
-  turnRight: [axis(2, 1), axis(0, 1, 'R'), btn(15, 'R')],
-  lookUp: [axis(3, -1), axis(1, -1, 'R'), btn(12, 'R')],
-  lookDown: [axis(3, 1), axis(1, 1, 'R'), btn(13, 'R')],
+  // like the original game on the Switch: A jump, ZR break, ZL place,
+  // X inventory, L / R switch the block, + menu
+  forward: [axis(1, -1)],
+  back: [axis(1, 1)],
+  left: [axis(0, -1)],
+  right: [axis(0, 1)],
+  jump: [btn(1), btn(0), btn(12, 'main')],
+  break: [btn(7)],
+  place: [btn(6)],
+  nextBlock: [btn(5), btn(15, 'main')],
+  prevBlock: [btn(4), btn(14, 'main')],
+  menu: [btn(9), btn(8)],
+  inventory: [btn(3), btn(13, 'main')],
+  turnLeft: [axis(2, -1), axis(0, -1, 'R')],
+  turnRight: [axis(2, 1), axis(0, 1, 'R')],
+  lookUp: [axis(3, -1), axis(1, -1, 'R')],
+  lookDown: [axis(3, 1), axis(1, 1, 'R')],
   // stick clicks (L3 / R3)
-  gyro: [btn(10), btn(11)]
+  gyro: [btn(10), btn(11)],
+  fly: [btn(2)]
 })
 
 const KEY = 'gamepad-bindings'

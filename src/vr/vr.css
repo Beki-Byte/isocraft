@@ -490,3 +490,87 @@ body.vr.playing .fps { display: none; }
 .pad-step { margin-bottom: 10px; }
 .pad-controls { margin-top: 12px; }
 .pad-test .button { width: auto; min-width: 180px; margin: 4px; }
+
+/* ---------- Steuerung (intro) ---------- */
+.intro {
+  z-index: 7;
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2vh 3vw;
+  box-sizing: border-box;
+  overflow-y: auto;
+  touch-action: pan-y;
+  color: #e0e0e0;
+  text-shadow: var(--text-shadow);
+  font-family: Minecraft, sans-serif;
+  background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), var(--dirt);
+  background-size: auto, 64px 64px;
+  image-rendering: pixelated;
+}
+.intro.hidden { display: none; }
+.intro-title { margin: 0 0 1vh; font-weight: normal; font-size: 1.4rem; }
+.intro-page {
+  flex: 1;
+  width: min(900px, 100%);
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.pad-svg { width: 100%; max-height: 62vh; overflow: visible; }
+.pad-svg text { font-family: Minecraft, sans-serif; }
+.pad-svg .mark { font-size: 9px; fill: #d0d0d0; text-anchor: middle; text-shadow: none; }
+.pad-svg .label { font-size: 10px; fill: #fff; paint-order: stroke; stroke: #3f3f3f; stroke-width: 2px; }
+.pad-svg .label.left { text-anchor: end; }
+.pad-svg .lead { fill: none; stroke: rgba(255, 255, 255, 0.6); stroke-width: 1; }
+.pad-svg .part.lit { fill: #ffff55; }
+.intro-extra { font-size: 0.85rem; color: #c6c6c6; }
+.intro-dots { display: flex; gap: 8px; margin: 1vh 0; }
+.intro-dots span { width: 10px; height: 10px; background: #555; border: 2px solid #000; }
+.intro-dots span.on { background: #fff; }
+.intro-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  gap: 10px;
+}
+.intro-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 320px));
+  gap: 0 40px;
+  text-align: left;
+}
+.intro-cols h3 { margin: 0 0 8px; font-weight: normal; color: #ffff55; }
+.intro-row { display: flex; align-items: center; gap: 10px; min-height: 30px; font-size: 0.95rem; }
+.intro-row img, .intro-row i {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  image-rendering: pixelated;
+}
+.intro-row .ico-stick {
+  box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.6);
+  background: linear-gradient(#c6c6c6, #c6c6c6) center / 10px 10px no-repeat;
+}
+.intro-row .ico-swipe {
+  background: linear-gradient(90deg, transparent 0 20%, #fff 20% 80%, transparent 80%) center / 100% 3px no-repeat;
+}
+.intro-row .key {
+  min-width: 24px;
+  padding: 2px 6px;
+  font-weight: normal;
+  font-size: 0.8rem;
+  background: #373737;
+  border: 2px solid;
+  border-color: #8b8b8b #1e1e1e #1e1e1e #8b8b8b;
+}
+@media (max-height: 450px) {
+  .intro-row { min-height: 22px; font-size: 0.8rem; }
+  .intro-cols h3 { margin-bottom: 2px; }
+  .intro-buttons .button { padding: 6px; }
+}
