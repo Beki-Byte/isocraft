@@ -1,14 +1,17 @@
-# Block-Welt VR 🎉 – Geburtstagsgeschenk für Ismail Eymen
+# Isocraft – Geburtstagsgeschenk für Ismail Eymen
 
-Erweiterung von [minecraft-threejs](https://github.com/Vyse12138/minecraft-threejs) (MIT, Yulei Zhu):
+Erweiterung von [minecraft-threejs](https://github.com/Vyse12138/minecraft-threejs) (MIT, Yulei Zhu).
 
-- **VR-Modus** für Karton-VR-Brillen: geteilter Bildschirm (ein Bild pro Auge), Umschauen per Gyroskop,
-  Regler für Augenabstand und Zoom im Menü „Einstellungen“
-- **Joy-Con-Steuerung** (Gamepad API), ein oder zwei Joy-Cons, mit Testbildschirm und „Belegung lernen“
-- Vollbild, Querformat-Sperre, Bildschirm bleibt an (Wake Lock)
-- Leistung: Pixel-Verhältnis begrenzt, Sichtweite 2 auf dem Handy, Nebel
+- VR-Modus für Karton-VR-Brillen: geteilter Bildschirm, Umschauen per Gyroskop (an/aus per Stickklick),
+  rechter Stick dreht und schaut hoch/runter, Augenabstand und Zoom in den Einstellungen
+- Joy-Con-Steuerung (ein oder zwei Joy-Cons), Belegung wie auf der Switch, Steuerungs-Seiten mit
+  Pixelbild der Joy-Cons, Joy-Con-Test mit „Belegung lernen“
+- Touch-Steuerung für Handy und Tablet, Tastatur und Maus am PC
+- Grasland, Wüste, Schneegebiet, Seen, Lava und Erze in der Tiefe
+- Tag und Nacht, Kuh, Schwein, Schaf, Katze, nachts Zombies und Spinnen, Herzen, Bett
+- Inventar mit Blöcken und Möbeln, Schnellleiste mit 9 Plätzen
+- Startpunkt mit dem Namen in Goldblöcken und einem Kuchen
 
-Neue Dateien: `src/vr/*` (Stereo, Gyro, CSS), `src/gamepad/*` (Joy-Con + Test), `src/device.ts`, `src/settings.ts`, `src/state.ts`.
 Veröffentlichung: `.github/workflows/pages.yml` baut bei jedem Push auf `main` und stellt es auf GitHub Pages.
 
 Lokal: `npm install` und dann `npm run dev`
