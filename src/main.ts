@@ -19,6 +19,7 @@ import Sky from './world/sky'
 import Health from './game/health'
 import Mobs from './mobs'
 import Hand from './ui/hand'
+import Fireworks from './world/fireworks'
 import { blockInfo, saveHotbar, loadIsoIcons } from './terrain/catalog'
 import { isMobile } from './utils'
 import { buildBirthday, SpawnInfo } from './world/birthday'
@@ -61,6 +62,11 @@ control.onAttack = () => state.playing && mobs.attack(camera)
 const hand = new Hand(scene, camera, terrain)
 control.onSwing = hand.swing
 
+// birthday: line on the start screen and fireworks over the cake, only today
+const now0 = new Date()
+const isBirthday = now0.getFullYear() === 2026 && now0.getMonth() === 11 && now0.getDate() === 13
+const fireworks = new Fireworks(scene)
+
 // ---------- world: prepared behind the start menu ----------
 let spawn!: SpawnInfo
 /** last bed slept in (respawn point), null = at the cake */
@@ -91,6 +97,8 @@ const prepareWorld = () => {
   spawn = buildBirthday(terrain)
   terrain.initBlocks()
   generateAround(spawn.x, spawn.z)
+  // fireworks keep going behind the start menu
+  if (isBirthday) fireworks.start(spawn.cake, 1e9)
 }
 
 const saveSpawn = () => {
@@ -101,6 +109,7 @@ const saveSpawn = () => {
       z: spawn.z,
       look: spawn.look.toArray(),
       orbit: spawn.orbit.toArray(),
+      cake: spawn.cake.toArray(),
       bed: bed?.toArray() ?? null,
       time: sky.time
     })
@@ -115,7 +124,10 @@ const loadSpawn = () => {
         x: s.x,
         z: s.z,
         look: new THREE.Vector3().fromArray(s.look),
-        orbit: new THREE.Vector3().fromArray(s.orbit)
+        orbit: new THREE.Vector3().fromArray(s.orbit),
+        cake: Array.isArray(s.cake)
+          ? new THREE.Vector3().fromArray(s.cake)
+          : new THREE.Vector3().fromArray(s.look)
       }
       bed = Array.isArray(s.bed) ? new THREE.Vector3().fromArray(s.bed) : null
       if (typeof s.time === 'number') sky.time = s.time
@@ -133,6 +145,8 @@ const placeAtSpawn = () => {
 
 ui.onNewGame = () => {
   placeAtSpawn()
+  // half a minute of fireworks when the game starts on the birthday
+  if (isBirthday) fireworks.start(spawn.cake, 30)
   generateAround(spawn.x, spawn.z)
 }
 ui.onSaveGame = saveSpawn
@@ -140,6 +154,7 @@ ui.onLoadGame = () => {
   mobs.clearAll()
   health.reset()
   loadSpawn()
+  if (isBirthday) fireworks.start(spawn.cake, 30)
   generateAround(camera.position.x, camera.position.z)
 }
 ui.onExitGame = prepareWorld
@@ -430,10 +445,7 @@ fpsButton.addEventListener('click', () => {
 })
 
 // birthday line on the start screen: only on the birthday itself
-const today = new Date()
-if (today.getFullYear() === 2026 && today.getMonth() === 11 && today.getDate() === 13) {
-  document.querySelector('.splash')?.classList.remove('hidden')
-}
+if (isBirthday) document.querySelector('.splash')?.classList.remove('hidden')
 
 // show the real initial render distance
 ;(document.querySelector('#distance-input') as HTMLInputElement).value = String(terrain.distance)
@@ -596,6 +608,7 @@ let lastFrame = performance.now()
   sky.update(dt, state.playing, underwater)
   if (state.playing) gameplay(dt)
   audio.sync(state.playing && !state.dead)
+  fireworks.update(dt)
   hand.update(dt, control.holdingBlock, state.playing && !state.dead && !state.inventoryOpen, state.mode === 'vr')
   ui.update()
   updateBlockLabel()

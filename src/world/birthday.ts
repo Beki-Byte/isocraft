@@ -25,6 +25,8 @@ export interface SpawnInfo {
   look: THREE.Vector3
   /** center for the slowly circling menu camera */
   orbit: THREE.Vector3
+  /** top of the cake (fireworks start here) */
+  cake: THREE.Vector3
 }
 
 const lineWidth = (text: string) =>
@@ -134,6 +136,7 @@ export const buildBirthday = (terrain: Terrain): SpawnInfo => {
     x,
     z,
     look,
-    orbit: new THREE.Vector3(x, top, z - 9)
+    orbit: new THREE.Vector3(x, top, z - 9),
+    cake: new THREE.Vector3(cakeX, ground + 5, cakeZ)
   }
 }
